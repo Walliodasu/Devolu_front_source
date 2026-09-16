@@ -86,6 +86,16 @@ export class Resultat {
   });
 
   protected calculer(): void {
+    // Garde de réentrance : le [disabled] du bouton (resultat.html) lit `enChargement()`, mais sa
+    // mise à jour du DOM réel est asynchrone en mode zoneless (le rendu suit l'écriture du signal,
+    // il ne la précède jamais). Un second clic avant ce rendu — double-clic rapide, répétition
+    // clavier sur un bouton focalisé — passerait donc à travers un `[disabled]` pas encore commité
+    // et déclencherait une seconde requête HTTP en vol simultanément à la première. Sans cette
+    // garde, la réponse qui arrive en dernier gagnerait, même si elle correspond à une requête plus
+    // ancienne : trouvé et corrigé en vérification indépendante de F4 (voir .claude/TODO.md).
+    if (this.etat().type === 'chargement') {
+      return;
+    }
     this.etat.set({ type: 'chargement' });
     this.api
       .simuler(this.cas.requete())
