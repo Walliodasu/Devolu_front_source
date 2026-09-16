@@ -1,0 +1,69 @@
+<main class="mx-auto flex max-w-3xl flex-col gap-8 p-8">
+  <h1 class="font-titrage text-encre text-3xl font-medium">Atelier — design system Dévolu</h1>
+
+  <dv-carte dvTitre="Boutons">
+    <div class="flex gap-3">
+      <button dvBouton dvVariante="primaire">Calculer</button>
+      <button dvBouton dvVariante="secondaire">Annuler</button>
+      <button dvBouton disabled>Désactivé</button>
+    </div>
+  </dv-carte>
+
+  <dv-carte dvTitre="Champ">
+    <dv-champ dvLibelle="Valeur du bien">
+      <input
+        type="text"
+        class="border-filet focus:border-laiton rounded-sm border px-3 py-2 outline-none"
+      />
+    </dv-champ>
+    <div class="mt-4">
+      <dv-champ dvLibelle="Référence" dvErreur="Ce champ ne respecte pas le format attendu.">
+        <input
+          type="text"
+          class="border-bordeaux-alerte rounded-sm border px-3 py-2 outline-none"
+        />
+      </dv-champ>
+    </div>
+  </dv-carte>
+
+  <dv-carte dvTitre="Montant et quote-part">
+    <p class="dv-chiffres font-corps text-2xl">{{ montantExemple | dvMontant }}</p>
+    <p class="text-encre-douce mt-1">Quote-part : {{ '3/8' | dvQuotePart }}</p>
+  </dv-carte>
+
+  <dv-carte dvTitre="Badges d'article">
+    <div class="flex flex-wrap gap-2">
+      <dv-badge-article
+        dvArticle="CGI art. 779, I"
+        dvUrl="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026292566"
+      />
+      <dv-badge-article dvArticle="C. civ. art. 757" />
+    </div>
+  </dv-carte>
+
+  <dv-carte dvTitre="Tableau">
+    <dv-tableau>
+      <table>
+        <thead>
+          <tr>
+            <th>Héritier</th>
+            <th>Lien</th>
+            <th>Droits dus</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>alice</td>
+            <td>enfant</td>
+            <td class="dv-chiffres">{{ montantExemple | dvMontant }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </dv-tableau>
+  </dv-carte>
+
+  <dv-mentions-legales
+    dvTexte="Simulation informative, produite par un moteur déterministe sans valeur juridique opposable."
+    dvMillesime="2026-09-15"
+  />
+</main>

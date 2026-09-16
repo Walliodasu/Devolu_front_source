@@ -38,12 +38,27 @@ F0 → F5 enchaînées sans arrêt intermédiaire.
 
 ## F1 — Design system « héritage »
 
-- [ ] `@theme` Tailwind (palette ivoire/parchemin, laiton vieilli, vert sombre, bordeaux sourd ;
-      thème sombre « encre sur nuit »).
-- [ ] Typographie (serif de titrage + sans humaniste), `tabular-nums` sur les montants.
-- [ ] Primitifs `dv-*` (`OnPush`, signaux).
-- [ ] `MontantPipe`, `QuotePartPipe`.
-- [ ] Route `/atelier`.
+- [x] `@theme` Tailwind (`src/styles.css`) : palette ivoire/parchemin, encre, laiton vieilli, vert
+      validé, bordeaux alerte ; thème sombre « encre sur nuit » sous
+      `@media (prefers-color-scheme: dark)`, mêmes noms de tokens redéfinis — jamais de classe
+      `dark:` posée composant par composant.
+- [x] Typographie : Fraunces (titrage) + Public Sans (corps), chargées via Google Fonts
+      (`index.html`) ; `.dv-chiffres` (`font-variant-numeric: tabular-nums`) sur tout montant.
+- [x] Primitifs (`OnPush`, signaux `input()`) : `ui/bouton`, `ui/champ`, `ui/carte`, `ui/tableau`,
+      `ui/badge-article`, `ui/mentions-legales`. `Bouton` utilise un sélecteur d'attribut
+      (`button[dvBouton]`, augmente le `<button>` natif plutôt que de l'envelopper) — la règle
+      ESLint `component-selector` a été étendue pour accepter ce style en plus des éléments.
+- [x] `MontantPipe`, `QuotePartPipe` (`ui/`). `MontantPipe` passe la chaîne directement à
+      `Intl.NumberFormat.format()` (accepté à l'exécution par ECMA-402, vérifié empiriquement) —
+      une assertion de type locale contourne les déclarations TypeScript 5.9, pas encore à jour
+      sur ce point.
+- [x] Route `/atelier` (paresseuse) rassemblant tous les primitifs.
+- [ ] **Vérification visuelle en navigateur réel non effectuée** — aucun outil de navigateur
+      disponible dans cette session. Vérifié : build de production, `ng serve` répond 200 sur
+      `/atelier`, lint/format/tests verts. Non vérifié : rendu effectif (polices, couleurs,
+      contraste réel). À faire avant de considérer F1 pleinement clos.
+- [ ] Contraste AA des paires clair/sombre, tests réels des pipes — délégués à un sous-agent.
+- [ ] Vérification indépendante de F1.
 
 ## F2 — L'annuaire local (D5) ⭐
 

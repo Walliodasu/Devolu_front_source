@@ -1,3 +1,74 @@
-/* You can add global styles to this file, and also import other style files */
-
+/* Design system « héritage » (F1, voir .claude/TODO.md) — le document notarié, aéré et
+   contemporain : filets fins, hiérarchie typographique nette, jamais de skeuomorphisme
+   parcheminé. Tailwind v4 : `@theme` déclare des tokens, jamais de `tailwind.config.js` séparé. */
 @import 'tailwindcss';
+
+@theme {
+  /* Palette — fonds ivoire/parchemin, texte encre profonde, accent laiton vieilli, deux couleurs
+     de statut (vert = validé/exonéré, bordeaux = alerte/avertissement). Redéfinies ci-dessous sous
+     `prefers-color-scheme: dark` ("encre sur nuit") : les classes Tailwind générées à partir de ces
+     tokens (`bg-parchemin`, `text-encre`, etc.) changent de valeur automatiquement — jamais de
+     classe `dark:` posée à la main composant par composant. */
+  --color-parchemin: #f7f3ea;
+  --color-parchemin-profond: #efe8d8;
+  --color-encre: #1c1a17;
+  --color-encre-douce: #4a453e;
+  --color-laiton: #9c7a3f;
+  --color-laiton-clair: #b08d57;
+  --color-vert-valide: #3f5b45;
+  --color-bordeaux-alerte: #7a2e2e;
+  --color-filet: #ded4bd;
+
+  --font-titrage: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-corps: 'Public Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-parchemin: #181a20;
+    --color-parchemin-profond: #101216;
+    --color-encre: #ede6d6;
+    --color-encre-douce: #b8b0a0;
+    --color-laiton: #c9a469;
+    --color-laiton-clair: #dbc08a;
+    --color-vert-valide: #6b9476;
+    --color-bordeaux-alerte: #c77b7f;
+    --color-filet: #33363e;
+  }
+}
+
+body {
+  background-color: var(--color-parchemin);
+  color: var(--color-encre);
+  font-family: var(--font-corps);
+}
+
+/* Tout montant affiché aligne ses chiffres en largeur fixe — jamais un "1" plus étroit qu'un "8"
+   dans une colonne de montants (voir domain/montant.ts, MontantPipe en F1). */
+.dv-chiffres {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Habillage de `<dv-tableau>` (ui/tableau/tableau.ts) — un `<table>` natif projeté, jamais
+   restylé au cas par cas dans chaque feature qui en a besoin. */
+.dv-tableau table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-corps);
+  font-size: 0.875rem;
+}
+.dv-tableau th {
+  border-bottom: 1px solid var(--color-filet);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-weight: 500;
+  color: var(--color-encre-douce);
+}
+.dv-tableau td {
+  border-bottom: 1px solid var(--color-filet);
+  padding: 0.5rem 0.75rem;
+}
