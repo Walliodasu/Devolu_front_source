@@ -90,9 +90,17 @@ describe('Aucun prénom de l’annuaire ne quitte jamais le navigateur (test-cl�
 
       const requeteCapturee = httpMock.expectOne(`${BASE}/${segment}`);
       // Sérialisation complète : corps JSON tel qu'il partirait réellement sur le fil, PLUS
-      // l'URL avec ses éventuels paramètres — un prénom qui se serait glissé dans l'un ou
-      // l'autre doit être détecté, peu importe où.
-      const serialise = `${requeteCapturee.request.urlWithParams} ${JSON.stringify(requeteCapturee.request.body)}`;
+      // l'URL avec ses éventuels paramètres, PLUS les en-têtes — un prénom qui se serait glissé
+      // dans l'un ou l'autre doit être détecté, peu importe où. Les en-têtes ont été oubliés dans
+      // une première version de ce test (vérification indépendante de F2, 2026-09-16) : une fuite
+      // jouet ajoutant un en-tête `X-Debug-Fuite` contenant un prénom faisait passer la suite au
+      // vert malgré la fuite, alors que la docstring de ce fichier promettait explicitement de
+      // couvrir « un en-tête » (voir `Devolu_back_source/.claude/TODO.md`, section F2).
+      const enTetes = requeteCapturee.request.headers
+        .keys()
+        .map((cle) => `${cle}:${requeteCapturee.request.headers.getAll(cle)?.join(',')}`)
+        .join(' ');
+      const serialise = `${requeteCapturee.request.urlWithParams} ${JSON.stringify(requeteCapturee.request.body)} ${enTetes}`;
 
       expect(contientUnPrenomDeLAnnuaire(serialise, annuaire.prenoms())).toBe(false);
       // Assertion redondante mais explicite (la docstring de ce fichier promet ces deux noms

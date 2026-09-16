@@ -40,7 +40,7 @@ F0 → F5 enchaînées sans arrêt intermédiaire.
       TypeScript rejette `+` entre deux `Montant` — vérifié faux (`npx tsc --strict` isolé),
       docstring corrigée, comportement figé par test. Deux correctifs indépendants trouvés et
       appliqués au passage : `.gitattributes` (fins de ligne LF forcées — sans ça, `npm run
-  format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf=true` étant
+format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf=true` étant
       la valeur par défaut de Git for Windows) ; contrat OpenAPI revérifié en régénérant
       `openapi.d.ts` depuis le vrai `openapi.json` du backend — zéro dérive.
 
@@ -99,7 +99,19 @@ F0 → F5 enchaînées sans arrêt intermédiaire.
 - [x] 41 tests ajoutés (75 au total avec F0/F1) : `ref.factory.spec.ts` (16),
       `annuaire.store.spec.ts` (15), `nom.pipe.spec.ts` (4), `annuaire-aucune-fuite.spec.ts` (6).
       `npm run format`, `npx ng lint`, `npm test -- --watch=false` et `npx ng build` tous verts.
-- [ ] Vérification indépendante de F2 (sous-agent distinct, comme pour F0) pas encore faite.
+- [x] Vérification indépendante de F2 (sous-agent distinct) — verdict JAUNE → VERT après
+      correctif : le test-clé `annuaire-aucune-fuite.spec.ts` n'inspectait jamais les en-têtes
+      HTTP de la requête capturée, alors que sa propre docstring le promettait. Prouvé par un
+      scénario jetable (en-tête `X-Debug-Fuite` contenant un prénom sur `simuler()`) : la suite
+      restait verte malgré la fuite. Corrigé en ajoutant les en-têtes à la chaîne sérialisée
+      inspectée ; le même scénario jetable fait maintenant échouer le test, puis repasse au vert
+      une fois retiré. Aucune fuite réelle dans le code applicatif livré — uniquement un angle
+      mort dans le filet de test. Écart mineur documenté sans impact D5 : `ref.factory.spec.ts`
+      teste un tirage par préfixe (6 au total) plutôt que les « 1000 tirages » évoqués par le
+      plan — risque nul par construction (`${prefixe}${entier}` satisfait `REF_PATTERN` pour les
+      6 préfixes déclarés), non corrigé volontairement. `NomPipe` lit `prenoms()[ref]` directement
+      sur le signal d'état plutôt que via un accesseur `prenom(ref): Signal<string>` distinct
+      évoqué par le plan — choix défendable, sans impact sur la garantie D5, signalé pour mémoire.
 
 ## F3 — Saisie du cas et arbre familial
 
