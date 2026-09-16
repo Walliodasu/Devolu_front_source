@@ -1,32 +1,67 @@
-<nav class="border-filet bg-parchemin-profond flex gap-1 border-b px-4 py-2">
-  <a
-    routerLink="/cas"
-    routerLinkActive="bg-laiton text-parchemin"
-    class="font-corps text-encre rounded-sm px-3 py-1.5 text-sm"
-  >
-    Saisie du cas
-  </a>
-  <a
-    routerLink="/resultat"
-    routerLinkActive="bg-laiton text-parchemin"
-    class="font-corps text-encre rounded-sm px-3 py-1.5 text-sm"
-  >
-    Résultat
-  </a>
-  <a
-    routerLink="/conversation"
-    routerLinkActive="bg-laiton text-parchemin"
-    class="font-corps text-encre rounded-sm px-3 py-1.5 text-sm"
-  >
-    Conversation
-  </a>
-  <a
-    routerLink="/atelier"
-    routerLinkActive="bg-laiton text-parchemin"
-    class="font-corps text-encre rounded-sm px-3 py-1.5 text-sm"
-  >
-    Atelier (design system)
-  </a>
-</nav>
+<a
+  href="#contenu"
+  class="bg-surface text-encre border-filet-fort rounded-dv sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-20 focus:border focus:px-4 focus:py-2"
+>
+  Aller au contenu
+</a>
 
-<router-outlet />
+<div class="bg-surface border-filet sticky top-0 z-10 border-b">
+  <div class="mx-auto flex max-w-4xl flex-col gap-3 px-4 pt-4 sm:px-6">
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <a
+        routerLink="/cas"
+        class="font-titrage text-encre text-section leading-none font-semibold tracking-tight"
+      >
+        Dévolu
+      </a>
+      <p class="text-encre-douce text-petit">Simulateur de transmission patrimoniale</p>
+    </div>
+
+    <nav aria-label="Sections du simulateur" class="-mb-px flex gap-6 overflow-x-auto">
+      <a
+        routerLink="/cas"
+        routerLinkActive="text-encre border-laiton-fort"
+        ariaCurrentWhenActive="page"
+        class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-t-dv -mb-px border-b-2 border-transparent px-0.5 py-2.5 text-petit font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Saisie du cas
+      </a>
+      <a
+        routerLink="/resultat"
+        routerLinkActive="text-encre border-laiton-fort"
+        ariaCurrentWhenActive="page"
+        class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-t-dv -mb-px border-b-2 border-transparent px-0.5 py-2.5 text-petit font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Résultat
+      </a>
+      <a
+        routerLink="/conversation"
+        routerLinkActive="text-encre border-laiton-fort"
+        ariaCurrentWhenActive="page"
+        class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-t-dv -mb-px border-b-2 border-transparent px-0.5 py-2.5 text-petit font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Conversation
+      </a>
+      <a
+        routerLink="/atelier"
+        routerLinkActive="text-encre border-laiton-fort"
+        ariaCurrentWhenActive="page"
+        class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-t-dv -mb-px border-b-2 border-transparent px-0.5 py-2.5 text-petit font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Atelier
+      </a>
+    </nav>
+  </div>
+</div>
+
+<main id="contenu" tabindex="-1" class="mx-auto w-full max-w-4xl flex-1">
+  <router-outlet />
+</main>
+
+<footer class="border-filet mt-16 border-t">
+  <p class="text-encre-douce dv-lecture mx-auto max-w-4xl px-4 py-6 text-petit sm:px-6">
+    Dévolu produit une simulation informative, calculée par un moteur déterministe et rattachée
+    article par article au droit en vigueur. Ce n'est ni une consultation juridique, ni une
+    déclaration fiscale : seul un notaire engage sa responsabilité sur une succession.
+  </p>
+</footer>

@@ -1,11 +1,19 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type VarianteBouton = 'primaire' | 'secondaire';
+export type VarianteBouton = 'primaire' | 'secondaire' | 'discret';
 
 /**
- * Le seul bouton du design system — deux variantes, jamais de couleur ad hoc posée composant par
- * composant. `type="submit"` par défaut pour les formulaires (F3) ; `dvVariante="secondaire"`
- * pour une action non destructive de second plan (annuler, revenir).
+ * Le seul bouton du design system — jamais une couleur ad hoc posée composant par composant.
+ *
+ * Les trois variantes disent un poids visuel, pas une couleur : `primaire` pour l'action que
+ * l'écran attend (une par écran, en principe) ; `secondaire` pour une alternative de même rang
+ * (annuler, revenir) ; `discret` pour une action qui doit rester atteignable sans peser — c'est
+ * elle qu'il faut pour les « Retirer », « Supprimer la ligne » d'un formulaire répétable, qui,
+ * traités en secondaire, finissent par crier plus fort que le bouton de validation lui-même.
+ *
+ * Le laiton employé sur les aplats et au survol est `--color-laiton-fort` / `--color-laiton-survol`,
+ * pas `--color-laiton` : voir le commentaire de `styles.css`, le laiton de charte ne tient pas le
+ * seuil AA en mode clair, et un survol qui éclaircit ferait *baisser* le contraste.
  */
 @Component({
   // Sélecteur d'attribut camelCase (`dvBouton`, pas `dv-bouton`) : Angular ne replie jamais un
@@ -23,12 +31,17 @@ export class Bouton {
 
   protected classesHote(): string {
     const base =
-      'inline-flex items-center justify-center rounded-sm px-4 py-2 font-corps text-sm ' +
-      'font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
-    const variante =
-      this.dvVariante() === 'primaire'
-        ? 'bg-laiton text-parchemin hover:bg-laiton-clair'
-        : 'border border-filet text-encre hover:bg-parchemin-profond';
-    return `${base} ${variante}`;
+      'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-dv px-4 ' +
+      'font-corps text-corps font-medium transition-colors focus-visible:outline-2 ' +
+      'focus-visible:outline-offset-2 focus-visible:outline-laiton-fort ' +
+      'disabled:cursor-not-allowed disabled:opacity-50';
+    return `${base} ${VARIANTES[this.dvVariante()]}`;
   }
 }
+
+const VARIANTES: Record<VarianteBouton, string> = {
+  primaire: 'bg-laiton-fort text-parchemin hover:bg-laiton-survol',
+  secondaire:
+    'border border-filet-fort bg-surface text-encre hover:border-laiton hover:bg-parchemin-profond',
+  discret: 'text-encre-douce hover:bg-parchemin-profond hover:text-encre',
+};

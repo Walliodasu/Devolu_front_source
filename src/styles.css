@@ -1,43 +1,112 @@
-/* Design system « héritage » (F1, voir .claude/TODO.md) — le document notarié, aéré et
-   contemporain : filets fins, hiérarchie typographique nette, jamais de skeuomorphisme
-   parcheminé. Tailwind v4 : `@theme` déclare des tokens, jamais de `tailwind.config.js` séparé. */
+/* Design system « héritage » (F1, voir .claude/TODO.md) — l'étude notariale contemporaine : le
+   document officiel, mais aéré, net, typographié avec soin. Filets fins, hiérarchie typographique
+   franche, numérotation d'articles en marge. Jamais de skeuomorphisme parcheminé (pas de texture
+   papier, pas d'ombre lourde, pas de dégradé décoratif).
+
+   Tailwind v4 : `@theme` déclare des tokens, jamais de `tailwind.config.js` séparé. Le mode sombre
+   se fait en redéfinissant *les mêmes* tokens sous `prefers-color-scheme: dark` — jamais une classe
+   `dark:` posée à la main composant par composant. */
 @import 'tailwindcss';
 
 @theme {
-  /* Palette — fonds ivoire/parchemin, texte encre profonde, accent laiton vieilli, deux couleurs
-     de statut (vert = validé/exonéré, bordeaux = alerte/avertissement). Redéfinies ci-dessous sous
-     `prefers-color-scheme: dark` ("encre sur nuit") : les classes Tailwind générées à partir de ces
-     tokens (`bg-parchemin`, `text-encre`, etc.) changent de valeur automatiquement — jamais de
-     classe `dark:` posée à la main composant par composant. */
-  --color-parchemin: #f7f3ea;
-  --color-parchemin-profond: #efe8d8;
-  --color-encre: #1c1a17;
-  --color-encre-douce: #4a453e;
+  /* ---------------------------------------------------------------------------------------
+     Palette, mode clair. Fonds ivoire/parchemin, texte encre profonde, accent laiton vieilli,
+     deux couleurs de statut (vert = validé/exonéré, bordeaux = alerte/avertissement).
+     --------------------------------------------------------------------------------------- */
+  --color-parchemin: #faf7f0; /* fond de page */
+  --color-surface: #fffdf8; /* fond des cartes — plus clair que la page, pas plus sombre */
+  --color-parchemin-profond: #f1ebdd; /* fonds secondaires, zones enfoncées */
+  --color-encre: #1a1714;
+  --color-encre-douce: #6b6358;
   --color-laiton: #9c7a3f;
   --color-laiton-clair: #b08d57;
   --color-vert-valide: #3f5b45;
-  --color-bordeaux-alerte: #7a2e2e;
-  --color-filet: #ded4bd;
+  --color-bordeaux-alerte: #8a3324;
+  --color-filet: #e5dcc8;
 
+  /* ---------------------------------------------------------------------------------------
+     Tokens dérivés — trois ajouts, chacun motivé par un ratio de contraste calculé, pas par un
+     goût. Les valeurs ci-dessus restent celles de la charte ; celles-ci existent pour les usages
+     où la charte, appliquée telle quelle, passerait sous le seuil WCAG AA.
+
+     `--color-laiton-fort` : le laiton de charte (#9c7a3f) ne rend que 3,72:1 sur le parchemin et
+     3,92:1 sur la surface — suffisant pour un trait (seuil 3:1), insuffisant pour du texte
+     (seuil 4,5:1) et insuffisant aussi pour le parchemin posé *sur* un aplat laiton, le ratio
+     étant symétrique. `#836635` (assombrissement du même laiton) rend 5,01 / 5,27 / 4,51 sur les
+     trois fonds clairs. En mode sombre, le laiton de charte passe déjà (7,41 à 8,18) : le token
+     dérivé y vaut simplement le laiton.
+
+     `--color-laiton-survol` : un bouton primaire qui *s'éclaircit* au survol perd du contraste —
+     #b08d57 ne rend que 2,89:1 en clair, sous le seuil même non textuel. En mode clair le survol
+     assombrit donc (6,29:1) ; en mode sombre il éclaircit (10,51:1). Le sens du geste s'inverse
+     avec le mode, la lisibilité ne s'inverse jamais.
+
+     `--color-filet-fort` : `--color-filet` est un cheveu décoratif (1,27:1) — parfait pour une
+     règle de tableau ou un séparateur, qui sont exemptés du critère 1.4.11. Mais le contour d'un
+     `<input>` est la *seule* chose qui identifie le contrôle : il tombe sous le seuil 3:1. D'où un
+     second filet, réservé aux bordures porteuses de sens (champs, segments, bascules, boutons
+     secondaires) et jamais utilisé pour un simple séparateur.
+     --------------------------------------------------------------------------------------- */
+  --color-laiton-fort: #836635;
+  --color-laiton-survol: #70582d;
+  --color-filet-fort: #8a8071;
+
+  /* Typographie — Fraunces pour l'acte, Public Sans pour le corps et les chiffres (chargées dans
+     index.html). */
   --font-titrage: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
   --font-corps: 'Public Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Échelle typographique, déclarée en tokens pour être utilisable en classes (`text-titre`,
+     `text-section`…) plutôt que recomposée au jugé écran par écran. */
+  --text-titre: 2.25rem;
+  --text-titre--line-height: 1.15;
+  --text-section: 1.5rem;
+  --text-section--line-height: 1.25;
+  --text-sous-section: 1.125rem;
+  --text-sous-section--line-height: 1.4;
+  --text-corps: 0.9375rem;
+  --text-corps--line-height: 1.6;
+  --text-petit: 0.8125rem;
+  --text-petit--line-height: 1.5;
+
+  /* Rayon unique pour tous les contrôles — une seule valeur, pas un `rounded-sm` ici et un
+     `rounded-md` là. */
+  --radius-dv: 0.375rem;
 }
 
 :root {
   color-scheme: light dark;
+
+  /* Chevron du `<select>` — l'attribut `stroke` d'un data-URI ne peut pas valoir `currentColor`
+     (le SVG est un document séparé, il n'hérite de rien) : la couleur est donc figée dans l'URL,
+     et c'est l'URL entière qui est redéfinie en mode sombre. Sans cela, la flèche native reste
+     noire sur un champ brun-noir. */
+  --dv-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%236b6358' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.75 6 6.25 11 1.75'/%3E%3C/svg%3E");
 }
 
+/* ------------------------------------------------------------------------------------------
+   Mode sombre — chaud, brun-noir. Surtout pas le gris-bleu générique (#181a20) d'avant : un
+   simulateur de succession en registre « étude notariale » qui vire au bleu nuit ressemble à un
+   tableau de bord d'infrastructure.
+   ------------------------------------------------------------------------------------------ */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-parchemin: #181a20;
-    --color-parchemin-profond: #101216;
-    --color-encre: #ede6d6;
-    --color-encre-douce: #b8b0a0;
+    --color-parchemin: #16130f;
+    --color-surface: #1e1a15;
+    --color-parchemin-profond: #120f0c;
+    --color-encre: #ece4d6;
+    --color-encre-douce: #a89e8d;
     --color-laiton: #c9a469;
     --color-laiton-clair: #dbc08a;
-    --color-vert-valide: #6b9476;
-    --color-bordeaux-alerte: #c77b7f;
-    --color-filet: #33363e;
+    --color-vert-valide: #7aa287;
+    --color-bordeaux-alerte: #d98b7d;
+    --color-filet: #2e2820;
+
+    --color-laiton-fort: #c9a469;
+    --color-laiton-survol: #dbc08a;
+    --color-filet-fort: #786853;
+
+    --dv-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a89e8d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.75 6 6.25 11 1.75'/%3E%3C/svg%3E");
   }
 }
 
@@ -45,12 +114,158 @@ body {
   background-color: var(--color-parchemin);
   color: var(--color-encre);
   font-family: var(--font-corps);
+  font-size: var(--text-corps);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Tout montant affiché aligne ses chiffres en largeur fixe — jamais un "1" plus étroit qu'un "8"
-   dans une colonne de montants (voir domain/montant.ts, MontantPipe en F1). */
+/* ------------------------------------------------------------------------------------------
+   Habillage global des contrôles natifs.
+
+   Dans `@layer base` délibérément : ces règles sont des *valeurs par défaut*, pas des surcharges.
+   Une classe utilitaire Tailwind écrite dans une feature (`border-bordeaux-alerte` sur un champ en
+   erreur, par exemple) doit continuer de gagner — c'est le cas, la couche `utilities` vient après
+   `base`. Ce qui évite aussi de casser au passage les écrans de `features/` que cette session ne
+   doit pas toucher.
+
+   L'anneau de focus est une `box-shadow`, pas un `outline` : plusieurs champs de `features/`
+   portent encore la classe `outline-none`, qui annulerait un outline déclaré ici et ferait
+   disparaître le focus — une régression d'accessibilité silencieuse. Aucun de ces champs ne
+   déclare d'ombre, la `box-shadow` passe donc partout. L'`outline` transparent en plus n'est pas
+   redondant : en mode contraste forcé (Windows), les ombres sont supprimées et c'est lui, rendu
+   opaque par le système, qui reste visible.
+   ------------------------------------------------------------------------------------------ */
+@layer base {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    /* Pas de `width: 100%` ici, volontairement. Ce serait le bon défaut pour un formulaire
+       empilé — et `dv-champ` étire déjà ses enfants, étant un conteneur flex en colonne — mais
+       `features/cas/transfert-form` aligne des champs courts sur une même ligne flex (un montant,
+       une date, un âge) : un `width: 100%` y ferait passer chaque champ sans classe de largeur
+       explicite sur sa propre ligne. Une feature qui veut la pleine largeur écrit `w-full`. */
+    min-height: 2.5rem; /* cible tactile confortable, y compris pour un `select` compact */
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-filet-fort);
+    border-radius: var(--radius-dv);
+    background-color: var(--color-surface);
+    color: var(--color-encre);
+    font-family: var(--font-corps);
+    font-size: var(--text-corps);
+    line-height: 1.4;
+    transition:
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-encre-douce); /* 5,82:1 sur la surface — jamais un gris fantôme */
+    opacity: 1; /* Firefox applique 0.54 par défaut, ce qui ruinerait le ratio ci-dessus */
+  }
+
+  input:not([type='checkbox']):not([type='radio']):hover:not(:disabled),
+  select:hover:not(:disabled),
+  textarea:hover:not(:disabled) {
+    border-color: var(--color-laiton);
+  }
+
+  input:not([type='checkbox']):not([type='radio']):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    border-color: var(--color-laiton-fort);
+    /* Un anneau plein, collé à la bordure, plutôt qu'un anneau détaché par un liseré de la couleur
+       du fond : le fond derrière un champ n'est pas connu d'ici (page, carte, zone enfoncée), et un
+       liseré de la mauvaise couleur se lirait comme un défaut d'affichage. Trois pixels de laiton
+       d'un seul tenant, contre 5,27:1 en clair et 7,41:1 en sombre sur la surface d'un champ. */
+    box-shadow: 0 0 0 2px var(--color-laiton-fort);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+
+  /* Sous 640 px, iOS Safari zoome automatiquement sur un champ dont le texte fait moins de 16 px —
+     le zoom reste ensuite acquis et décale toute la page. Le corps de 0,9375rem de la charte
+     descend donc à 1rem sur petit écran, au seuil exact où le zoom se déclenche. */
+  @media (max-width: 640px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 1rem;
+    }
+  }
+
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    background-color: var(--color-parchemin-profond);
+    color: var(--color-encre-douce);
+    cursor: not-allowed;
+  }
+
+  select {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: var(--dv-chevron);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 0.75rem 0.5rem;
+  }
+
+  /* La liste déroulante d'un `<select>` est peinte par le système : sans ces deux déclarations,
+     elle revient en blanc sur blanc dans certains navigateurs en mode sombre. */
+  select option {
+    background-color: var(--color-surface);
+    color: var(--color-encre);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--color-laiton-fort);
+    cursor: pointer;
+  }
+
+  /* Filet de sécurité : tout élément focalisable qu'aucun composant du design system n'habille
+     (un lien dans une mention légale, un `<summary>`…) garde un focus visible. `:where()` pour une
+     spécificité nulle — n'importe quelle règle de composant passe devant sans `!important`.
+
+     Pas de `border-radius` ici, volontairement : l'appliquer au focus arrondirait au moment du
+     focus les éléments qui n'ont pas de rayon propre, et l'élément sauterait visuellement sous le
+     curseur. Le contour d'un `outline` suit déjà le rayon réel de l'élément. La liste est
+     énumérée plutôt que ramenée à `[tabindex]` pour ne pas cercler la cible du lien d'évitement,
+     qui est le `<main>` entier. */
+  :where(a[href], button, summary):focus-visible {
+    outline: 2px solid var(--color-laiton-fort);
+    outline-offset: 2px;
+  }
+}
+
+/* Les transitions du design system sont toutes de pures courtoisies (survol, focus, glissement de
+   la pastille d'une bascule) : aucune n'informe. Elles se coupent donc entièrement pour qui a
+   demandé moins d'animation, sans rien perdre. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Tout montant affiché aligne ses chiffres en largeur fixe — jamais un « 1 » plus étroit qu'un
+   « 8 » dans une colonne de montants (voir domain/montant.ts, MontantPipe). */
 .dv-chiffres {
   font-variant-numeric: tabular-nums;
+}
+
+/* Largeur de lecture pour un bloc de prose. La coquille applicative cadre déjà la page à une
+   largeur de document ; cette classe sert aux paragraphes, où l'œil décroche au-delà d'environ
+   70 caractères par ligne. */
+.dv-lecture {
+  max-width: 68ch;
 }
 
 /* Habillage de `<dv-tableau>` (ui/tableau/tableau.ts) — un `<table>` natif projeté, jamais
@@ -59,16 +274,23 @@ body {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-corps);
-  font-size: 0.875rem;
+  font-size: var(--text-petit);
 }
 .dv-tableau th {
-  border-bottom: 1px solid var(--color-filet);
-  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-filet-fort);
+  padding: 0.625rem 0.75rem;
   text-align: left;
   font-weight: 500;
+  font-size: var(--text-petit);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-encre-douce);
 }
 .dv-tableau td {
   border-bottom: 1px solid var(--color-filet);
-  padding: 0.5rem 0.75rem;
+  padding: 0.625rem 0.75rem;
+  color: var(--color-encre);
+}
+.dv-tableau tbody tr:last-child td {
+  border-bottom: none;
 }

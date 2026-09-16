@@ -1,44 +1,141 @@
-<main class="mx-auto flex max-w-3xl flex-col gap-8 p-8">
-  <h1 class="font-titrage text-encre text-3xl font-medium">Atelier — design system Dévolu</h1>
+<div class="flex flex-col gap-10 px-4 py-8 sm:px-6">
+  <header>
+    <h1 class="font-titrage text-encre text-titre font-semibold tracking-tight">
+      Atelier du design system
+    </h1>
+    <p class="text-encre-douce dv-lecture mt-2 text-corps">
+      Tous les primitifs de <code class="font-corps">src/app/ui/</code>, dans leurs différents
+      états. La page suit le thème du système : basculer le mode sombre du système d'exploitation
+      rebascule la palette sans recharger.
+    </p>
+  </header>
 
   <dv-carte dvTitre="Boutons">
-    <div class="flex gap-3">
-      <button dvBouton dvVariante="primaire">Calculer</button>
+    <div class="flex flex-wrap items-center gap-3">
+      <button dvBouton>Calculer la dévolution</button>
       <button dvBouton dvVariante="secondaire">Annuler</button>
-      <button dvBouton disabled>Désactivé</button>
+      <button dvBouton dvVariante="discret">Retirer</button>
+      <button dvBouton disabled>Primaire désactivé</button>
+      <button dvBouton dvVariante="secondaire" disabled>Secondaire désactivé</button>
     </div>
+    <p class="text-encre-douce mt-4 text-petit">
+      Primaire pour l'action attendue de l'écran, secondaire pour une alternative de même rang,
+      discret pour ce qui doit rester atteignable sans peser — typiquement « Retirer » dans une
+      liste répétable.
+    </p>
   </dv-carte>
 
-  <dv-carte dvTitre="Champ">
-    <dv-champ dvLibelle="Valeur du bien">
-      <input
-        type="text"
-        class="border-filet focus:border-laiton rounded-sm border px-3 py-2 outline-none"
-      />
-    </dv-champ>
-    <div class="mt-4">
-      <dv-champ dvLibelle="Référence" dvErreur="Ce champ ne respecte pas le format attendu.">
-        <input
-          type="text"
-          class="border-bordeaux-alerte rounded-sm border px-3 py-2 outline-none"
-        />
+  <dv-carte dvTitre="Champs">
+    <div class="flex flex-col gap-5 sm:max-w-md">
+      <dv-champ dvLibelle="Valeur du bien">
+        <input type="text" inputmode="decimal" class="dv-chiffres w-full" placeholder="250000" />
+      </dv-champ>
+
+      <dv-champ
+        dvLibelle="Date du décès"
+        dvAide="Détermine le millésime du référentiel appliqué au calcul."
+      >
+        <input type="date" class="w-full" />
+      </dv-champ>
+
+      <dv-champ dvLibelle="Régime matrimonial" dvAide="Conditionne la composition de la masse.">
+        <select class="w-full">
+          <option>Communauté réduite aux acquêts</option>
+          <option>Séparation de biens</option>
+          <option>Communauté universelle</option>
+        </select>
+      </dv-champ>
+
+      <dv-champ
+        dvLibelle="Référence de la personne"
+        dvErreur="Format attendu : minuscules, chiffres et tirets bas, commençant par une lettre."
+      >
+        <input type="text" class="border-bordeaux-alerte w-full" value="P1-Alice" />
+      </dv-champ>
+
+      <dv-champ dvLibelle="Champ désactivé" dvAide="Grisé tant que le cas n'est pas complet.">
+        <input type="text" class="w-full" value="En attente" disabled />
       </dv-champ>
     </div>
   </dv-carte>
 
-  <dv-carte dvTitre="Montant et quote-part">
-    <p class="dv-chiffres font-corps text-2xl">{{ montantExemple | dvMontant }}</p>
-    <p class="text-encre-douce mt-1">Quote-part : {{ '3/8' | dvQuotePart }}</p>
+  <dv-carte dvTitre="Contrôle segmenté">
+    <div class="flex flex-col gap-5 sm:max-w-md">
+      <dv-segment
+        dvLibelle="Situation du défunt"
+        [dvOptions]="optionsSituation"
+        [dvValeur]="situation()"
+        (dvValeurChange)="situation.set($event)"
+      />
+      <dv-segment
+        dvLibelle="Nature du droit transmis"
+        [dvOptions]="optionsDroit"
+        [dvValeur]="droit()"
+        (dvValeurChange)="droit.set($event)"
+      />
+      <p class="text-encre-douce text-petit">
+        Sélection courante : <span class="text-encre">{{ situation() }}</span> /
+        <span class="text-encre">{{ droit() }}</span>
+      </p>
+    </div>
   </dv-carte>
 
-  <dv-carte dvTitre="Badges d'article">
-    <div class="flex flex-wrap gap-2">
+  <dv-carte dvTitre="Bascules">
+    <div class="flex flex-col gap-2 sm:max-w-md">
+      <dv-bascule
+        dvLibelle="Le défunt était marié"
+        dvAide="Ouvre les droits du conjoint survivant (C. civ. art. 757)."
+        [dvActif]="marie()"
+        (dvActifChange)="marie.set($event)"
+      />
+      <dv-bascule
+        dvLibelle="Une donation antérieure a été consentie"
+        dvAide="Déclenche le rappel fiscal sur quinze ans."
+        [dvActif]="donation()"
+        (dvActifChange)="donation.set($event)"
+      />
+      <dv-bascule
+        dvLibelle="Bascule sans texte d'aide"
+        [dvActif]="nu()"
+        (dvActifChange)="nu.set($event)"
+      />
+    </div>
+  </dv-carte>
+
+  <dv-carte dvTitre="État vide">
+    <div class="flex flex-col gap-6">
+      <dv-vide
+        dvTitre="Aucun bien déclaré"
+        dvAide="La masse successorale est vide : ajoutez au moins un bien pour que le calcul ait un objet."
+      >
+        <button dvBouton>Ajouter un bien</button>
+      </dv-vide>
+
+      <dv-vide
+        dvTitre="Aucune donation antérieure"
+        dvAide="Sans action projetée, l'emplacement du bouton ne laisse aucune marge suspendue."
+      />
+    </div>
+  </dv-carte>
+
+  <dv-carte dvTitre="Montant, quote-part et provenance">
+    <p class="dv-chiffres font-corps text-encre text-titre font-medium">
+      {{ montantExemple | dvMontant }}
+    </p>
+    <p class="text-encre-douce mt-1 text-corps">
+      Quote-part : <span class="text-encre dv-chiffres">{{ '3/8' | dvQuotePart }}</span>
+    </p>
+    <div class="mt-4 flex flex-wrap gap-2">
       <dv-badge-article
         dvArticle="CGI art. 779, I"
         dvUrl="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026292566"
       />
       <dv-badge-article dvArticle="C. civ. art. 757" />
     </div>
+    <p class="text-encre-douce mt-3 text-petit">
+      Le badge en laiton porte un lien Légifrance ; le badge neutre n'en a pas, et ne fait donc pas
+      croire à un clic possible.
+    </p>
   </dv-carte>
 
   <dv-carte dvTitre="Tableau">
@@ -46,24 +143,66 @@
       <table>
         <thead>
           <tr>
-            <th>Héritier</th>
-            <th>Lien</th>
-            <th>Droits dus</th>
+            <th scope="col">Héritier</th>
+            <th scope="col">Lien</th>
+            <th scope="col">Quote-part</th>
+            <th scope="col">Droits dus</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>alice</td>
-            <td>enfant</td>
+            <td>Enfant</td>
+            <td class="dv-chiffres">{{ '3/8' | dvQuotePart }}</td>
             <td class="dv-chiffres">{{ montantExemple | dvMontant }}</td>
+          </tr>
+          <tr>
+            <td>bruno</td>
+            <td>Enfant</td>
+            <td class="dv-chiffres">{{ '3/8' | dvQuotePart }}</td>
+            <td class="dv-chiffres">{{ montantExemple | dvMontant }}</td>
+          </tr>
+          <tr>
+            <td>claire</td>
+            <td>Conjoint survivant</td>
+            <td class="dv-chiffres">{{ '1/4' | dvQuotePart }}</td>
+            <td class="dv-chiffres">{{ montantAutre | dvMontant }}</td>
           </tr>
         </tbody>
       </table>
     </dv-tableau>
   </dv-carte>
 
+  <dv-section
+    [dvNumero]="1"
+    dvTitre="Section numérotée"
+    dvSousTitre="Le numéro se tient dans la marge à partir du point de rupture « sm » ; en dessous, il repasse au-dessus du titre plutôt que de rogner la largeur utile."
+  >
+    <dv-carte>
+      <p class="text-encre text-corps">
+        Le contenu projeté s'aligne sur le titre, pas sur le numéro — c'est ce décalage qui rend une
+        suite de sections scannable d'un coup d'œil.
+      </p>
+    </dv-carte>
+  </dv-section>
+
+  <dv-section [dvNumero]="2" dvTitre="Section sans sous-titre">
+    <dv-carte>
+      <p class="text-encre text-corps">Le sous-titre est facultatif.</p>
+    </dv-carte>
+  </dv-section>
+
+  <dv-section [dvNumero]="10" dvTitre="Numéro à deux chiffres">
+    <dv-carte>
+      <p class="text-encre text-corps">
+        Les numéros sont complétés à deux chiffres : la colonne de marge ne se décale pas entre la
+        section 9 et la section 10.
+      </p>
+    </dv-carte>
+  </dv-section>
+
   <dv-mentions-legales
     dvTexte="Simulation informative, produite par un moteur déterministe sans valeur juridique opposable."
     dvMillesime="2026-09-15"
   />
-</main>
+</div>

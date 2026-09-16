@@ -1,10 +1,13 @@
 <!-- Le contrôle projeté par <ng-content> associe bien ce label nativement (enveloppement
      implicite, HTML valide) — le linteur ne voit pas à travers la projection de contenu. -->
 <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
-<label class="flex flex-col gap-1 font-corps text-sm">
-  <span class="text-encre-douce">{{ dvLibelle() }}</span>
+<label class="font-corps flex flex-col gap-1.5">
+  <span class="text-encre text-petit font-medium">{{ dvLibelle() }}</span>
+  @if (dvAide(); as aide) {
+    <span class="text-encre-douce -mt-0.5 text-petit leading-snug">{{ aide }}</span>
+  }
   <ng-content />
   @if (dvErreur(); as erreur) {
-    <span class="text-bordeaux-alerte text-xs" role="alert">{{ erreur }}</span>
+    <span class="text-bordeaux-alerte text-petit leading-snug" role="alert">{{ erreur }}</span>
   }
 </label>
