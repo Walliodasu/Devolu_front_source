@@ -32,9 +32,17 @@ F0 → F5 enchaînées sans arrêt intermédiaire.
 - [x] `.github/workflows/ci.yml` — `lint-test-build` (lint, format:check, test, build) +
       `contrat-openapi` (checkout des deux dépôts côte à côte, `poe openapi` côté backend,
       `api:types` côté front, `git diff --exit-code`). Suppose les deux dépôts publics.
-- [ ] Tests réels de `devolu-api.ts` (`HttpTestingController`), `probleme.interceptor.ts` et
-      `montant.ts` — délégués à un sous-agent indépendant (en cours).
-- [ ] Vérification indépendante de F0 (sous-agent distinct) avant de considérer F0 terminé.
+- [x] Tests réels de `devolu-api.ts` (`HttpTestingController`), `probleme.interceptor.ts` et
+      `montant.ts` — 35 tests, `montant.spec.ts` / `probleme.interceptor.spec.ts` /
+      `devolu-api.spec.ts`.
+- [x] Vérification indépendante de F0 (sous-agent distinct) — verdict global VERT avec une réserve
+      documentée (voir le rapport de revue) : la docstring de `montant.ts` affirmait à tort que
+      TypeScript rejette `+` entre deux `Montant` — vérifié faux (`npx tsc --strict` isolé),
+      docstring corrigée, comportement figé par test. Deux correctifs indépendants trouvés et
+      appliqués au passage : `.gitattributes` (fins de ligne LF forcées — sans ça, `npm run
+    format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf=true` étant
+      la valeur par défaut de Git for Windows) ; contrat OpenAPI revérifié en régénérant
+      `openapi.d.ts` depuis le vrai `openapi.json` du backend — zéro dérive.
 
 ## F1 — Design system « héritage »
 

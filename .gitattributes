@@ -1,0 +1,6 @@
+# Fixe les fins de ligne à LF pour tout fichier texte, quel que soit `core.autocrlf` sur la
+# machine qui clone. Sans ce fichier, Git for Windows (qui active `core.autocrlf=true` par défaut
+# à l'installation) réécrit chaque fichier texte en CRLF au checkout — Prettier n'écrit qu'en LF,
+# donc `npm run format:check` échoue dès `npm ci` sur un poste Windows tout juste cloné, sans
+# qu'aucune ligne de code n'ait été modifiée (constaté en clonant ce dépôt sur Windows).
+* text=auto eol=lf
