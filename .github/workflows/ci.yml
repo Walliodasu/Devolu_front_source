@@ -1,0 +1,66 @@
+# CI du front Dévolu.
+#
+# Le job `contrat-openapi` est le miroir front de `tests/contract/test_openapi_stable.py` côté
+# backend (ADR-011, décision D11 : « toute rupture de contrat est un diff d'`openapi.json` en
+# CI, jamais découverte au runtime »). Il régénère `openapi.d.ts` depuis un `openapi.json`
+# fraîchement exporté par le backend (checkout des deux dépôts côte à côte, comme en local — voir
+# `package.json`, script `api:types`) et échoue si le résultat diffère du fichier commité :
+# un changement de schéma backend qui casse le front se voit ici, pas en production.
+#
+# Suppose `Walliodasu/Devolu_back_source` public (checkout sans jeton) — à revoir si l'un des
+# deux dépôts devient privé.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  contrat-openapi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Devolu_front_source
+      - uses: actions/checkout@v4
+        with:
+          repository: Walliodasu/Devolu_back_source
+          path: Devolu_back_source
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: 'latest'
+      - run: uv python install 3.12
+        working-directory: Devolu_back_source
+      - run: uv sync
+        working-directory: Devolu_back_source
+      - run: uv run poe openapi
+        working-directory: Devolu_back_source
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Devolu_front_source/package-lock.json
+      - run: npm ci
+        working-directory: Devolu_front_source
+      - run: npm run api:types
+        working-directory: Devolu_front_source
+      - run: git diff --exit-code -- src/app/core/api/openapi.d.ts
+        working-directory: Devolu_front_source
