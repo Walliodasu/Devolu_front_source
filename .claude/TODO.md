@@ -40,7 +40,7 @@ F0 → F5 enchaînées sans arrêt intermédiaire.
       TypeScript rejette `+` entre deux `Montant` — vérifié faux (`npx tsc --strict` isolé),
       docstring corrigée, comportement figé par test. Deux correctifs indépendants trouvés et
       appliqués au passage : `.gitattributes` (fins de ligne LF forcées — sans ça, `npm run
-    format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf=true` étant
+  format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf=true` étant
       la valeur par défaut de Git for Windows) ; contrat OpenAPI revérifié en régénérant
       `openapi.d.ts` depuis le vrai `openapi.json` du backend — zéro dérive.
 
@@ -70,10 +70,36 @@ F0 → F5 enchaînées sans arrêt intermédiaire.
 
 ## F2 — L'annuaire local (D5) ⭐
 
-- [ ] `core/annuaire/annuaire.store.ts` (`SignalStore`, `sessionStorage`).
-- [ ] `core/annuaire/ref.factory.ts` (`REF_PATTERN`).
-- [ ] `core/annuaire/nom.pipe.ts`.
-- [ ] Test-clé : aucune requête sortante ne doit jamais contenir un prénom de l'annuaire.
+- [x] `core/annuaire/annuaire.store.ts` — `SignalStore` `@ngrx/signals` (`providedIn: 'root'`) :
+      état `{ prenoms: Readonly<Record<string, string>> }`, méthodes `nommer(ref, prenom)`,
+      `oublier(ref)`, `oublierTout()`. Hook `onInit` qui charge `sessionStorage['devolu.annuaire']`
+      puis un `effect()` qui persiste chaque changement d'état — lecture et écriture toutes deux
+      protégées par `try/catch` avec repli silencieux sur un annuaire vide (lecture) ou mémoire
+      seule (écriture), vérifié en simulant un `Storage.prototype.getItem`/`setItem` qui lève.
+      N'écrit jamais dans `localStorage` (vérifié explicitement).
+- [x] `core/annuaire/ref.factory.ts` — `REF_PATTERN = /^[a-z][a-z0-9_]*$/`, `PrefixeRef` (six
+      valeurs : `p`, `bien`, `don`, `legs`, `contrat`, `prime`), `nouvelleRef(prefixe)` (compteur
+      par préfixe, indépendant d'un préfixe à l'autre, jamais dérivé d'un prénom),
+      `reinitialiserCompteursRef()` réservé aux tests. Motif revérifié identique, caractère pour
+      caractère, au `REF_PATTERN` backend (`Devolu_back_source/src/devolu/domain/values.py`) au
+      2026-09-16 : aucune dérive constatée.
+- [x] `core/annuaire/nom.pipe.ts` (`dvNom`, `pure: false`) : `ref` → prénom à l'affichage
+      seulement, repli sur la `ref` brute si absente. L'impureté a été prouvée load-bearing, pas
+      cargo-cultée : un test bascule temporairement `pure: true` et constate que les deux tests de
+      réactivité échouent alors précisément comme prévu, avant de revenir à `pure: false`.
+- [x] Test-clé : `annuaire-aucune-fuite.spec.ts` — peuple l'annuaire avec de vrais prénoms
+      (« Jean-Baptiste », « Élisabeth »), appelle les 4 routes POST de `DevolutionApi` (`simuler`,
+      `devolution`, `liquidation`, `droits`) avec une requête `SimulationRequest` construite
+      uniquement à partir de `ref`, capture la requête réellement émise via
+      `HttpTestingController`, et affirme que ni le corps JSON sérialisé ni l'URL ne contiennent
+      aucun prénom de l'annuaire. Vérifié non tautologique deux fois : un test compagnon prouve que
+      la même fonction de détection repère bien un prénom injecté dans un corps corrompu ; une
+      mutation manuelle du corps de la requête réelle (ajout de `note_debug: 'Jean-Baptiste'`,
+      retirée aussitôt après) a fait échouer les 5 tests concernés comme attendu.
+- [x] 41 tests ajoutés (75 au total avec F0/F1) : `ref.factory.spec.ts` (16),
+      `annuaire.store.spec.ts` (15), `nom.pipe.spec.ts` (4), `annuaire-aucune-fuite.spec.ts` (6).
+      `npm run format`, `npx ng lint`, `npm test -- --watch=false` et `npx ng build` tous verts.
+- [ ] Vérification indépendante de F2 (sous-agent distinct, comme pour F0) pas encore faite.
 
 ## F3 — Saisie du cas et arbre familial
 
