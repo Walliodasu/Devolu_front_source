@@ -12,6 +12,7 @@ import { Subscription } from 'rxjs';
 import { TYPE_SESSION_INTROUVABLE, estProblemeDetail } from '../../core/api/probleme.types';
 import {
   ConversationApi,
+  ConversationRequest,
   EvenementConversation,
   EvenementErreur,
   QuestionOut,
@@ -51,6 +52,35 @@ type EtatConversation =
   | { readonly type: 'erreur_flux'; readonly erreur: EvenementErreur }
   | { readonly type: 'session_expiree' }
   | { readonly type: 'echec'; readonly message: string };
+
+/**
+ * Traduit `CasStore.requete()` (un `SimulationRequest`) en `ConversationRequest` — jamais un
+ * simple passe-plat malgré la compatibilité structurelle : `cas.store.ts` initialise
+ * `optionConjoint` à `'sans_objet'` (`ETAT_INITIAL`, reflété par la première option du menu
+ * déroulant de `cas.html`), une valeur indiscernable, côté store, entre « l'utilisateur a choisi
+ * Sans objet en connaissance de cause » et « l'utilisateur n'a tout simplement pas touché ce
+ * champ ». Or le backend distingue les deux radicalement (`agents/state.py` : `option_conjoint`
+ * vaut `None` tant qu'il est *inconnu*, à élicitier si besoin, contre `"sans_objet"` une valeur
+ * *connue*, jamais réélicitée — `agents/nodes/elicitor.py::elicitor` ne pose la question de
+ * l'art. 757 que si `state.get("option_conjoint") is None`). Transmettre tel quel le
+ * `'sans_objet'` par défaut du store court-circuiterait donc silencieusement l'élicitation pour
+ * tout cas où l'utilisateur n'a pas touché ce menu — y compris un cas avec un conjoint bel et bien
+ * survivant, en violation directe de la promesse « ne jamais approximer une configuration
+ * juridique non couverte » (`CLAUDE.md`). Remapper `'sans_objet'` vers `null` ici est sans risque
+ * dans l'autre sens : l'élicitor ne pose la question que quand `resoudre_devolution` trouve
+ * plusieurs variantes possibles (un conjoint réellement concerné, `elicitor.py`,
+ * `len(devolution.variantes) > 1`) — jamais pour un cas sans conjoint, où `null` redonne
+ * exactement le même résultat que `'sans_objet'` sans poser de question superflue. Les trois
+ * autres valeurs (`quart_pp`/`usufruit_total`/`non_exercee`) ne peuvent résulter que d'un choix
+ * explicite dans `cas.html` — transmises telles quelles, sans ambiguïté à lever.
+ */
+function requeteConversation(requeteCas: ConversationRequest): ConversationRequest {
+  return {
+    ...requeteCas,
+    option_conjoint:
+      requeteCas.option_conjoint === 'sans_objet' ? null : requeteCas.option_conjoint,
+  };
+}
 
 function construireEtatEchec(erreur: unknown): EtatConversation {
   if (estProblemeDetail(erreur)) {
@@ -142,7 +172,7 @@ export class Conversation {
     this.reponseSaisie.set('');
     this.etat.set({ type: 'ouverture' });
     this.abonnement = this.api
-      .ouvrir(this.cas.requete())
+      .ouvrir(requeteConversation(this.cas.requete()))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (evenement) => this.traiterEvenement(evenement),

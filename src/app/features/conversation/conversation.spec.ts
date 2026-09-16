@@ -160,4 +160,29 @@ describe('Conversation', () => {
     expect(el.textContent).toContain('Redémarrer');
     expect(el.textContent).not.toContain('erreur inattendue');
   });
+
+  it(
+    'demarrer() ne transmet jamais "sans_objet" par défaut à l’élicitor : ' +
+      'CasStore.requete() vaut "sans_objet" dès l’état initial (cas.store.ts, avant tout choix ' +
+      'utilisateur dans le menu de cas.html), qui est indiscernable côté store d’un "sans objet" ' +
+      'choisi en connaissance de cause — alors que le backend traite les deux très différemment ' +
+      '(agents/state.py : `None` = à élicitier, "sans_objet" = valeur déjà connue, jamais ' +
+      'réélicitée, voir agents/nodes/elicitor.py). Sans ce garde-fou, un cas avec un conjoint ' +
+      'survivant mais où l’utilisateur n’a pas touché ce menu verrait l’option de l’art. 757 ' +
+      'silencieusement fixée à "sans_objet" sans jamais être posée comme question.',
+    async () => {
+      const mockFetch = vi.fn().mockResolvedValueOnce(reponseSse(EVT_SESSION + EVT_RESULTAT));
+      vi.stubGlobal('fetch', mockFetch);
+
+      const fixture = creerComposant();
+      const el = fixture.nativeElement as HTMLElement;
+      (el.querySelector('button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      await laisserProgresser();
+
+      const [, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+      const corps = JSON.parse(init.body as string) as { option_conjoint: unknown };
+      expect(corps.option_conjoint).toBeNull();
+    },
+  );
 });

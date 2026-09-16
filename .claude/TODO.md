@@ -299,4 +299,24 @@ format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf
       l'utilisateur redémarre manuellement) — ni implémenté ni testé, à traiter si le produit en a
       besoin au-delà du POC.
 - [ ] **Vérification visuelle en navigateur réel non effectuée** — même réserve que F1/F3/F4.
-- [ ] Vérification indépendante de F5 (sous-agent distinct) pas encore faite.
+- [x] Vérification indépendante de F5 (sous-agent distinct) — verdict VERT avec un bug réel trouvé
+      et corrigé. `AnalyseurSse` a résisté à 4 scénarios adversariaux indépendants construits par le
+      vérificateur (trois événements dans un seul chunk, événement complet suivi sans séparateur du
+      début d'un second, un `detail` JSON contenant un `\n\n` échappé — jamais confondu avec la
+      vraie frontière `\n\n`, deux octets `0x0A`, parce que `json.dumps` ne peut structurellement
+      pas émettre un `0x0A` brut dans une chaîne JSON — et un flux réellement vide) : aucun gap
+      trouvé, les 4 conservés en régression permanente (11 → 15 tests du parseur). Le vrai bug est
+      ailleurs : `conversation.ts::demarrer()` transmettait `CasStore.requete()` tel quel à
+      `ConversationApi.ouvrir()`, en s'appuyant sur la seule compatibilité structurelle. Or
+      `CasStore` initialise `optionConjoint` à `'sans_objet'` (`ETAT_INITIAL`), indiscernable côté
+      store entre « choisi sciemment » et « jamais touché » — alors que le backend distingue
+      radicalement `None` (inconnu, à élicitier) de `'sans_objet'` (connu, jamais réélicité,
+      `agents/nodes/elicitor.py::elicitor`). Conséquence réelle : tout cas où l'utilisateur
+      n'avait pas touché ce menu, y compris un cas avec un conjoint réellement survivant éligible
+      à choisir entre 1/4 pleine propriété/usufruit total/non-exercice, voyait la question
+      silencieusement jamais posée — une approximation d'une configuration juridique, exactement ce
+      que `CLAUDE.md` interdit. Prouvé par un test écrit avant le correctif (échouait :
+      `'sans_objet'` reçu au lieu de `null`). Corrigé par `requeteConversation()`, qui remappe
+      `'sans_objet'` → `null` avant l'appel à `ouvrir()` — sans risque dans l'autre sens,
+      l'élicitor ne posant la question que si `resoudre_devolution` trouve plusieurs variantes.
+      142 tests au total (137 → 142).
