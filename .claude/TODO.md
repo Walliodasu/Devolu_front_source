@@ -115,10 +115,57 @@ format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf
 
 ## F3 — Saisie du cas et arbre familial
 
-- [ ] Formulaire en signaux typé sur `SimulationRequest`.
-- [ ] Arbre familial SVG (`d3-hierarchy` pour le layout seul).
-- [ ] Les 9 cas de référence comme fixtures (transformation `age_a_la_reference` →
-      `date_naissance` / `age_usufruitier_a_la_reference` → `age_usufruitier`).
+- [x] `features/cas/cas.store.ts` — `SignalStore` `@ngrx/signals`, `providedIn: 'root'`, état
+      typé sur les schémas d'`openapi.d.ts` (`cas.types.ts`) — jamais un `FormGroup`
+      (`ReactiveFormsModule`), conformément au plan (« formulaire en signaux »). Computed
+      `requete(): SimulationRequest` assemble l'état courant en une seule fonction de
+      sérialisation. `retirerPersonne(ref)` purge en cascade toute trace de la `ref` disparue
+      (liens, biens, donations, legs, contrats, défunt) — une référence pendante est donc
+      structurellement impossible, jamais seulement validée a posteriori. `definirDefunt(ref)`
+      passe systématiquement `vivant: false` (contradiction structurelle sinon, pas une règle de
+      calcul). **Aucun prénom dans cet état** : `personne-form.ts` écrit le prénom exclusivement
+      dans `AnnuaireStore` (décision D5), jamais dans `CasStore`.
+- [x] `features/cas/{personne-form,lien-form,bien-form,transfert-form}/` — sous-composants
+      `OnPush`/signaux pour personnes (+ démembrement optionnel sur les biens), liens
+      enfant/conjoint/pacs, donations/legs/contrats+primes. Chaque sélecteur de `ref` n'énumère
+      que `cas.personnes()` — aucune saisie libre de référence possible.
+- [x] `features/cas/arbre/arbre-familial.ts` + `arbre.layout.ts` — SVG rendu entièrement par
+      Angular (`@for` sur des nœuds déjà positionnés), `d3-hierarchy` (`hierarchy()` + `tree()`)
+      utilisé uniquement pour calculer des coordonnées, jamais pour toucher le DOM
+      (`d3-selection` absent du dépôt). Une racine synthétique donne à `d3-hierarchy` l'origine
+      unique qu'il exige ; un conjoint sans parent connu est rattaché au même `parentId` que son
+      époux/partenaire par une propagation à point fixe, pour apparaître au même niveau plutôt
+      qu'à la racine. Testé sur les cas 03 (une souche) et 04 (deux niveaux) : la représentation
+      d'un enfant prédécédé place bien ses propres enfants à un niveau strictement inférieur.
+- [x] `features/cas/fixtures/` — les 9 cas de référence (`Devolu_back_source/eval/cases/*.json`)
+      copiés tels quels sous `fixtures/cas/`, plus `transformer.ts`. **Transformation vérifiée
+      directement contre le code Python source**
+      (`Devolu_back_source/tests/integration/test_simulation_endpoint.py::_entree_brute`, lu le
+      2026-09-16), pas contre une paraphrase : `age_a_la_reference` est **supprimé** sur chaque
+      personne (il ne devient jamais `date_naissance` — un résumé antérieur de ce document
+      l'affirmait à tort, corrigé ici) ; `age_usufruitier_a_la_reference` est **renommé**
+      `age_usufruitier` dans un `demembrement`. 13 tests, dont un paramétré sur les 9 cas qui
+      vérifie qu'aucune `ref` citée (liens, donations, legs, contrats, bénéficiaires) ne pointe
+      vers une personne absente.
+- [x] 102 tests au total (27 nouveaux : 13 transform + 6 layout + 8 store). `npm run format`,
+      `npx ng lint`, `npm test -- --watch=false` et `npx ng build` tous verts. Route `/cas`
+      ajoutée (`app.routes.ts`), fumée vérifiée via `ng serve` + `curl` (200 sur `/cas` et
+      `/atelier`).
+- [ ] **Vérification visuelle en navigateur réel non effectuée** — même réserve que F1 : aucun
+      outil de navigateur disponible dans cette session. L'arbre SVG n'a jamais été vu rendu par
+      un œil humain ; la disposition (`nodeSize`, superposition des libellés sur un cas à
+      beaucoup de personnes) mérite un vrai contrôle visuel avant mise en avant du produit.
+- [ ] **Portée volontairement réduite, à documenter pour la suite** : pas de repositionnement
+      manuel des nœuds de l'arbre (glisser-déposer), pas de bouton « charger un exemple » branché
+      dans l'UI sur les fixtures (la méthode `CasStore.chargerRequete()` existe et est testée,
+      mais rien dans `cas.html` ne l'appelle encore), pas de bouton de soumission vers l'API — F4
+      n'existe pas encore, `CasStore.requete()` est le point d'intégration prévu pour lui.
+- [ ] Vérification indépendante de F3 (sous-agent distinct) pas encore faite — les deux tentatives
+      de délégation (implémentation puis vérification) ont échoué sur la limite de session du
+      compte (« session limit », réinitialisation 16 h 40 Europe/Paris), pas sur le travail
+      lui-même ; construit directement dans cette session en attendant, tests écrits au fil de
+      l'eau plutôt que délégués à un sous-agent dédié comme pour F0/F2 — à faire vérifier
+      indépendamment dès que possible.
 
 ## F4 — Résultat et sous-graphe de preuve (UC-04) ⭐
 

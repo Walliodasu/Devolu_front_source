@@ -1,0 +1,72 @@
+<div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
+  <h1 class="font-titrage text-encre text-2xl font-medium">Saisie du cas</h1>
+
+  <dv-carte dvTitre="Identification">
+    <div class="flex flex-wrap items-end gap-4">
+      <dv-champ dvLibelle="Défunt">
+        <select
+          class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+          [ngModel]="cas.defunt() ?? ''"
+          (ngModelChange)="surChangementDefunt($event)"
+        >
+          <option value="">—</option>
+          @for (p of cas.personnes(); track p.ref) {
+            <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+          }
+        </select>
+      </dv-champ>
+
+      <dv-champ dvLibelle="Date de référence (as_of)">
+        <input
+          type="date"
+          class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+          [value]="cas.asOf()"
+          (change)="surChangementAsOf($any($event.target).value)"
+        />
+      </dv-champ>
+
+      <dv-champ dvLibelle="Option du conjoint">
+        <select
+          class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+          [ngModel]="cas.optionConjoint()"
+          (ngModelChange)="surChangementOptionConjoint($event)"
+        >
+          <option value="sans_objet">Sans objet</option>
+          <option value="quart_pp">1/4 en pleine propriété</option>
+          <option value="usufruit_total">Usufruit total</option>
+          <option value="non_exercee">Non exercée</option>
+        </select>
+      </dv-champ>
+    </div>
+  </dv-carte>
+
+  <dv-carte dvTitre="Personnes">
+    @for (p of cas.personnes(); track p.ref) {
+      <dv-personne-form [ref]="p.ref" />
+    }
+    <button dvBouton type="button" class="mt-2" (click)="ajouterPersonne()">
+      Ajouter une personne
+    </button>
+  </dv-carte>
+
+  <dv-arbre-familial />
+
+  <dv-lien-form />
+
+  <dv-carte dvTitre="Biens">
+    @for (b of cas.biens(); track b.ref) {
+      <dv-bien-form [ref]="b.ref" />
+    }
+    <button
+      dvBouton
+      type="button"
+      class="mt-2"
+      [disabled]="cas.personnes().length === 0"
+      (click)="ajouterBien()"
+    >
+      Ajouter un bien
+    </button>
+  </dv-carte>
+
+  <dv-transfert-form />
+</div>

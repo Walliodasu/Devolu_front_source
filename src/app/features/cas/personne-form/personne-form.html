@@ -1,0 +1,54 @@
+@if (personne(); as p) {
+  <div class="border-filet flex flex-wrap items-end gap-4 border-b py-3 last:border-b-0">
+    <dv-champ dvLibelle="Prénom (affichage seul, jamais transmis)" class="min-w-40 flex-1">
+      <input
+        type="text"
+        class="border-filet w-full rounded-sm border px-2 py-1 font-corps text-sm"
+        [value]="prenom()"
+        (change)="surChangementPrenom($any($event.target).value)"
+        [attr.placeholder]="ref()"
+      />
+    </dv-champ>
+
+    <dv-champ dvLibelle="Date de naissance">
+      <input
+        type="date"
+        class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+        [value]="p.date_naissance ?? ''"
+        (change)="surChangementDateNaissance($any($event.target).value)"
+      />
+    </dv-champ>
+
+    <label class="font-corps text-encre-douce flex items-center gap-1 text-sm">
+      <input
+        type="checkbox"
+        [checked]="p.vivant"
+        (change)="surChangementVivant($any($event.target).checked)"
+      />
+      Vivant(e)
+    </label>
+
+    <label class="font-corps text-encre-douce flex items-center gap-1 text-sm">
+      <input
+        type="checkbox"
+        [checked]="p.handicap"
+        (change)="surChangementHandicap($any($event.target).checked)"
+      />
+      Handicap
+    </label>
+
+    <span class="dv-chiffres font-corps text-encre-douce text-xs">{{ ref() | dvNom }}</span>
+
+    @if (estDefunt()) {
+      <span class="bg-bordeaux-alerte rounded-sm px-2 py-1 font-corps text-xs text-white">
+        Défunt
+      </span>
+    } @else {
+      <button dvBouton dvVariante="secondaire" type="button" (click)="marquerCommeDefunt()">
+        Marquer comme défunt
+      </button>
+    }
+
+    <button dvBouton dvVariante="secondaire" type="button" (click)="retirer()">Retirer</button>
+  </div>
+}

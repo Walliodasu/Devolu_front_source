@@ -1,0 +1,110 @@
+{
+  "id": "06-donation-16-ans",
+  "libelle": "Donation de 80 000 € il y a 16 ans : non rappelable, abattement pleinement reconstitué",
+  "famille": "rappel",
+  "entree": {
+    "defunt": "paul",
+    "as_of": "2026-09-15",
+    "famille": {
+      "personnes": [
+        {
+          "ref": "paul",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "alice",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        }
+      ],
+      "liens_enfant": [
+        {
+          "enfant": "alice",
+          "parent": "paul"
+        }
+      ],
+      "liens_conjoint": []
+    },
+    "biens": [
+      {
+        "ref": "bien1",
+        "proprietaire": "paul",
+        "valeur_pleine_propriete": "300000",
+        "propre_ou_commun": "propre",
+        "demembrement": null
+      }
+    ],
+    "donations": [
+      {
+        "ref": "donation1",
+        "consentie_par": "paul",
+        "consentie_a": "alice",
+        "date": "2010-09-15",
+        "montant": "80000"
+      }
+    ],
+    "legs": [],
+    "contrats": [],
+    "option_conjoint": "sans_objet"
+  },
+  "attendu": {
+    "quotes_parts": {
+      "alice": "1/1"
+    },
+    "masse_civile": "380000",
+    "assiette_fiscale": "300000",
+    "droits_par_heritier": [
+      {
+        "heritier_ref": "alice",
+        "lien_parente": "enfant",
+        "part_brute": "300000",
+        "abattement_residuel": "100000",
+        "part_taxable": "200000",
+        "droits_dus": "38194.35",
+        "lignes": [
+          {
+            "libelle": "Donation du 2010-09-15, > 15 ans : non rappelée",
+            "montant": "0",
+            "article": "CGI art. 784"
+          },
+          {
+            "libelle": "Abattement pleinement reconstitué",
+            "montant": "100000",
+            "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Tranche 0 – 8 072 € à 5 %",
+            "montant": "403.60",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 8 072 – 12 109 € à 10 %",
+            "montant": "403.70",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 12 109 – 15 932 € à 15 %",
+            "montant": "573.45",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 15 932 – 200 000 € à 20 %",
+            "montant": "36813.60",
+            "article": "CGI art. 777, Tableau I"
+          }
+        ]
+      }
+    ],
+    "total_droits": "38194.35"
+  },
+  "sources": [
+    "CGI, art. 784, 779, 777 (vérifiés Légifrance, 2026-09-15)",
+    "docs/adr/ADR-012-rappel-fiscal-consomme-aussi-les-tranches.md"
+  ],
+  "methode_verification": "calcul_manuel",
+  "statut": "verifie",
+  "note": null
+}

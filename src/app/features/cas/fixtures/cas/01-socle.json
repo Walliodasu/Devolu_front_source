@@ -1,0 +1,180 @@
+{
+  "id": "01-socle",
+  "libelle": "Défunt, conjoint, deux enfants communs, communauté réduite aux acquêts",
+  "famille": "socle",
+  "entree": {
+    "defunt": "paul",
+    "as_of": "2026-09-15",
+    "famille": {
+      "personnes": [
+        {
+          "ref": "paul",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "claire",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "alice",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "bruno",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        }
+      ],
+      "liens_enfant": [
+        {
+          "enfant": "alice",
+          "parent": "paul"
+        },
+        {
+          "enfant": "alice",
+          "parent": "claire"
+        },
+        {
+          "enfant": "bruno",
+          "parent": "paul"
+        },
+        {
+          "enfant": "bruno",
+          "parent": "claire"
+        }
+      ],
+      "liens_conjoint": [
+        {
+          "epoux_a": "paul",
+          "epoux_b": "claire",
+          "regime": "communaute_reduite_acquets"
+        }
+      ]
+    },
+    "biens": [
+      {
+        "ref": "bien1",
+        "proprietaire": "paul",
+        "valeur_pleine_propriete": "1000000",
+        "propre_ou_commun": "commun",
+        "demembrement": null
+      }
+    ],
+    "donations": [],
+    "legs": [],
+    "contrats": [],
+    "option_conjoint": "quart_pp"
+  },
+  "attendu": {
+    "quotes_parts": {
+      "claire": "1/4",
+      "alice": "3/8",
+      "bruno": "3/8"
+    },
+    "masse_civile": "500000",
+    "assiette_fiscale": "500000",
+    "droits_par_heritier": [
+      {
+        "heritier_ref": "claire",
+        "lien_parente": "conjoint",
+        "part_brute": "125000",
+        "abattement_residuel": "125000",
+        "part_taxable": "0",
+        "droits_dus": "0",
+        "lignes": [
+          {
+            "libelle": "Exonération totale du conjoint survivant",
+            "montant": "0",
+            "article": "CGI art. 796-0 bis"
+          }
+        ]
+      },
+      {
+        "heritier_ref": "alice",
+        "lien_parente": "enfant",
+        "part_brute": "187500",
+        "abattement_residuel": "100000",
+        "part_taxable": "87500",
+        "droits_dus": "15694.35",
+        "lignes": [
+          {
+            "libelle": "Abattement ligne directe",
+            "montant": "100000",
+            "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Tranche 0 – 8 072 € à 5 %",
+            "montant": "403.60",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 8 072 – 12 109 € à 10 %",
+            "montant": "403.70",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 12 109 – 15 932 € à 15 %",
+            "montant": "573.45",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 15 932 – 87 500 € à 20 %",
+            "montant": "14313.60",
+            "article": "CGI art. 777, Tableau I"
+          }
+        ]
+      },
+      {
+        "heritier_ref": "bruno",
+        "lien_parente": "enfant",
+        "part_brute": "187500",
+        "abattement_residuel": "100000",
+        "part_taxable": "87500",
+        "droits_dus": "15694.35",
+        "lignes": [
+          {
+            "libelle": "Abattement ligne directe",
+            "montant": "100000",
+            "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Tranche 0 – 8 072 € à 5 %",
+            "montant": "403.60",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 8 072 – 12 109 € à 10 %",
+            "montant": "403.70",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 12 109 – 15 932 € à 15 %",
+            "montant": "573.45",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 15 932 – 87 500 € à 20 %",
+            "montant": "14313.60",
+            "article": "CGI art. 777, Tableau I"
+          }
+        ]
+      }
+    ],
+    "total_droits": "31388.70"
+  },
+  "sources": [
+    "Code civil, art. 734, 757, 913, 922, 1401, 1536 (vérifiés Légifrance, 2026-09-15)",
+    "CGI, art. 777 (Tableau I), 779 (vérifiés Légifrance, 2026-09-15)",
+    "docs/referentiel-articles.md"
+  ],
+  "methode_verification": "calcul_manuel",
+  "statut": "verifie",
+  "note": null
+}

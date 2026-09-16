@@ -1,0 +1,49 @@
+<dv-carte dvTitre="Arbre familial">
+  @if (layout().noeuds.length === 0) {
+    <p class="font-corps text-encre-douce text-sm">
+      Ajoutez des personnes pour voir apparaître l'arbre.
+    </p>
+  } @else {
+    <svg
+      [attr.width]="bornes().largeur"
+      [attr.height]="bornes().hauteur"
+      [attr.viewBox]="'0 0 ' + bornes().largeur + ' ' + bornes().hauteur"
+      class="font-corps"
+    >
+      <g [attr.transform]="'translate(' + bornes().decalageX + ', ' + marge + ')'">
+        @for (lien of layout().liensFiliation; track lien.source.ref + '-' + lien.cible.ref) {
+          <line
+            [attr.x1]="lien.source.x"
+            [attr.y1]="lien.source.y + 18"
+            [attr.x2]="lien.cible.x"
+            [attr.y2]="lien.cible.y - 18"
+            class="stroke-laiton"
+            stroke-width="1.5"
+          />
+        }
+        @for (lien of layout().liensConjugaux; track lien.source.ref + '-' + lien.cible.ref) {
+          <line
+            [attr.x1]="lien.source.x"
+            [attr.y1]="lien.source.y"
+            [attr.x2]="lien.cible.x"
+            [attr.y2]="lien.cible.y"
+            class="stroke-encre-douce"
+            stroke-width="1"
+            stroke-dasharray="3,3"
+          />
+        }
+        @for (noeud of layout().noeuds; track noeud.ref) {
+          <g [attr.transform]="'translate(' + noeud.x + ', ' + noeud.y + ')'">
+            <circle
+              r="18"
+              [class]="estDefunt(noeud.ref) ? 'fill-bordeaux-alerte' : 'fill-laiton-clair'"
+            />
+            <text text-anchor="middle" y="34" class="fill-encre font-corps" style="font-size: 11px">
+              {{ noeud.ref | dvNom }}
+            </text>
+          </g>
+        }
+      </g>
+    </svg>
+  }
+</dv-carte>

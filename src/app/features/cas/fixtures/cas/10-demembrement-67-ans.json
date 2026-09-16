@@ -1,0 +1,117 @@
+{
+  "id": "10-demembrement-67-ans",
+  "libelle": "Défunt nu-propriétaire d'un bien dont l'usufruit est détenu par un tiers de 67 ans",
+  "famille": "demembrement",
+  "entree": {
+    "defunt": "paul",
+    "as_of": "2026-09-15",
+    "famille": {
+      "personnes": [
+        {
+          "ref": "paul",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "alice",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "marie",
+          "vivant": true,
+          "age_a_la_reference": 67,
+          "handicap": false
+        }
+      ],
+      "liens_enfant": [
+        {
+          "enfant": "alice",
+          "parent": "paul"
+        }
+      ],
+      "liens_conjoint": []
+    },
+    "biens": [
+      {
+        "ref": "bien1",
+        "proprietaire": "paul",
+        "valeur_pleine_propriete": "200000",
+        "propre_ou_commun": "propre",
+        "demembrement": {
+          "role_defunt": "nu_proprietaire",
+          "tiers_ref": "marie",
+          "age_usufruitier_a_la_reference": 67
+        }
+      }
+    ],
+    "donations": [],
+    "legs": [],
+    "contrats": [],
+    "option_conjoint": "sans_objet"
+  },
+  "attendu": {
+    "quotes_parts": {
+      "alice": "1/1"
+    },
+    "masse_civile": "120000",
+    "assiette_fiscale": "120000",
+    "droits_par_heritier": [
+      {
+        "heritier_ref": "alice",
+        "lien_parente": "enfant",
+        "part_brute": "120000",
+        "abattement_residuel": "100000",
+        "part_taxable": "20000",
+        "droits_dus": "2194.35",
+        "lignes": [
+          {
+            "libelle": "Valeur pleine propriété du bien",
+            "montant": "200000",
+            "article": "CGI art. 669"
+          },
+          {
+            "libelle": "Quotité nue-propriété (usufruitier 67 ans révolus, tranche 61-70) : 60 %",
+            "montant": "120000",
+            "article": "CGI art. 669"
+          },
+          {
+            "libelle": "Abattement ligne directe",
+            "montant": "100000",
+            "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Tranche 0 – 8 072 € à 5 %",
+            "montant": "403.60",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 8 072 – 12 109 € à 10 %",
+            "montant": "403.70",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 12 109 – 15 932 € à 15 %",
+            "montant": "573.45",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 15 932 – 20 000 € à 20 %",
+            "montant": "813.60",
+            "article": "CGI art. 777, Tableau I"
+          }
+        ]
+      }
+    ],
+    "total_droits": "2194.35"
+  },
+  "sources": [
+    "CGI, art. 669, 779, 777 (vérifiés Légifrance, 2026-09-15)",
+    "docs/adr/ADR-014-bareme-usufruit-age-revolu.md"
+  ],
+  "methode_verification": "calcul_manuel",
+  "statut": "verifie",
+  "note": null
+}

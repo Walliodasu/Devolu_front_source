@@ -1,0 +1,200 @@
+<dv-carte dvTitre="Donations, legs et assurance-vie">
+  <div class="flex flex-col gap-6">
+    <div>
+      <h4 class="font-corps text-encre-douce mb-2 text-xs font-medium uppercase">Donations</h4>
+      @for (d of cas.donations(); track d.ref) {
+        <div class="flex flex-wrap items-end gap-2 py-1">
+          <select
+            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+            [ngModel]="d.consentie_par"
+            (ngModelChange)="cas.majDonation(d.ref, { consentie_par: $event })"
+          >
+            @for (p of cas.personnes(); track p.ref) {
+              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+            }
+          </select>
+          <span class="font-corps text-sm">→</span>
+          <select
+            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+            [ngModel]="d.consentie_a"
+            (ngModelChange)="cas.majDonation(d.ref, { consentie_a: $event })"
+          >
+            @for (p of cas.personnes(); track p.ref) {
+              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+            }
+          </select>
+          <input
+            type="date"
+            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+            [value]="d.date"
+            (change)="cas.majDonation(d.ref, { date: $any($event.target).value })"
+          />
+          <input
+            type="text"
+            inputmode="decimal"
+            class="dv-chiffres border-filet w-28 rounded-sm border px-2 py-1 font-corps text-sm"
+            [value]="d.montant"
+            (change)="cas.majDonation(d.ref, { montant: $any($event.target).value })"
+          />
+          <button
+            dvBouton
+            dvVariante="secondaire"
+            type="button"
+            (click)="cas.retirerDonation(d.ref)"
+          >
+            Retirer
+          </button>
+        </div>
+      }
+      <button
+        dvBouton
+        type="button"
+        [disabled]="cas.personnes().length === 0"
+        (click)="ajouterDonation()"
+      >
+        Ajouter une donation
+      </button>
+    </div>
+
+    <div>
+      <h4 class="font-corps text-encre-douce mb-2 text-xs font-medium uppercase">Legs</h4>
+      @for (l of cas.legs(); track $index) {
+        <div class="flex flex-wrap items-end gap-2 py-1">
+          <select
+            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+            [ngModel]="l.consenti_par"
+            (ngModelChange)="cas.majLegs($index, { consenti_par: $event })"
+          >
+            @for (p of cas.personnes(); track p.ref) {
+              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+            }
+          </select>
+          <span class="font-corps text-sm">→</span>
+          <select
+            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+            [ngModel]="l.consenti_a"
+            (ngModelChange)="cas.majLegs($index, { consenti_a: $event })"
+          >
+            @for (p of cas.personnes(); track p.ref) {
+              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+            }
+          </select>
+          <input
+            type="text"
+            inputmode="decimal"
+            class="dv-chiffres border-filet w-28 rounded-sm border px-2 py-1 font-corps text-sm"
+            [value]="l.montant"
+            (change)="cas.majLegs($index, { montant: $any($event.target).value })"
+          />
+          <button dvBouton dvVariante="secondaire" type="button" (click)="cas.retirerLegs($index)">
+            Retirer
+          </button>
+        </div>
+      }
+      <button
+        dvBouton
+        type="button"
+        [disabled]="cas.personnes().length === 0"
+        (click)="ajouterLegs()"
+      >
+        Ajouter un legs
+      </button>
+    </div>
+
+    <div>
+      <h4 class="font-corps text-encre-douce mb-2 text-xs font-medium uppercase">
+        Contrats d'assurance-vie
+      </h4>
+      @for (c of cas.contrats(); track c.ref) {
+        <div class="border-filet mb-2 flex flex-col gap-2 rounded-sm border p-3">
+          <div class="flex flex-wrap items-end gap-2">
+            <span class="font-corps text-sm">Souscripteur</span>
+            <select
+              class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+              [ngModel]="c.souscripteur"
+              (ngModelChange)="cas.majContrat(c.ref, { souscripteur: $event })"
+            >
+              @for (p of cas.personnes(); track p.ref) {
+                <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+              }
+            </select>
+            <button
+              dvBouton
+              dvVariante="secondaire"
+              type="button"
+              (click)="cas.retirerContrat(c.ref)"
+            >
+              Retirer le contrat
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="font-corps text-encre-douce text-xs">Bénéficiaires</span>
+            @for (p of cas.personnes(); track p.ref) {
+              <label class="font-corps text-encre-douce flex items-center gap-1 text-xs">
+                <input
+                  type="checkbox"
+                  [checked]="(c.beneficiaires ?? []).includes(p.ref)"
+                  (change)="basculerBeneficiaire(c.ref, p.ref, $any($event.target).checked)"
+                />
+                {{ p.ref | dvNom }}
+              </label>
+            }
+          </div>
+
+          @for (prime of c.primes ?? []; track prime.ref) {
+            <div class="flex flex-wrap items-end gap-2 pl-4">
+              <input
+                type="text"
+                inputmode="decimal"
+                class="dv-chiffres border-filet w-28 rounded-sm border px-2 py-1 font-corps text-sm"
+                [value]="prime.montant"
+                (change)="cas.majPrime(c.ref, prime.ref, { montant: $any($event.target).value })"
+              />
+              <input
+                type="date"
+                class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
+                [value]="prime.date_versement"
+                (change)="
+                  cas.majPrime(c.ref, prime.ref, { date_versement: $any($event.target).value })
+                "
+              />
+              <input
+                type="number"
+                min="0"
+                max="120"
+                class="border-filet w-20 rounded-sm border px-2 py-1 font-corps text-sm"
+                [value]="prime.age_souscripteur_au_versement"
+                (change)="
+                  cas.majPrime(c.ref, prime.ref, {
+                    age_souscripteur_au_versement: $any($event.target).valueAsNumber,
+                  })
+                "
+              />
+              <span class="font-corps text-encre-douce text-xs">âge au versement</span>
+              <button
+                dvBouton
+                dvVariante="secondaire"
+                type="button"
+                (click)="cas.retirerPrime(c.ref, prime.ref)"
+              >
+                Retirer la prime
+              </button>
+            </div>
+          }
+          <button dvBouton dvVariante="secondaire" type="button" (click)="cas.ajouterPrime(c.ref)">
+            Ajouter une prime
+          </button>
+        </div>
+      }
+      <button
+        dvBouton
+        type="button"
+        [disabled]="cas.personnes().length === 0"
+        (click)="ajouterContrat()"
+      >
+        Ajouter un contrat
+      </button>
+    </div>
+  </div>
+</dv-carte>

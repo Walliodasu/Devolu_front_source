@@ -1,0 +1,210 @@
+{
+  "id": "04-representation-deux-niveaux",
+  "libelle": "Enfant prédécédé dont l'enfant est lui-même prédécédé (représentation à deux niveaux)",
+  "famille": "representation",
+  "entree": {
+    "defunt": "paul",
+    "as_of": "2026-09-15",
+    "famille": {
+      "personnes": [
+        {
+          "ref": "paul",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "alice",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "bruno",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "tom",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "nina",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "leo",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        }
+      ],
+      "liens_enfant": [
+        {
+          "enfant": "alice",
+          "parent": "paul"
+        },
+        {
+          "enfant": "bruno",
+          "parent": "paul"
+        },
+        {
+          "enfant": "tom",
+          "parent": "bruno"
+        },
+        {
+          "enfant": "nina",
+          "parent": "tom"
+        },
+        {
+          "enfant": "leo",
+          "parent": "tom"
+        }
+      ],
+      "liens_conjoint": []
+    },
+    "biens": [
+      {
+        "ref": "bien1",
+        "proprietaire": "paul",
+        "valeur_pleine_propriete": "800000",
+        "propre_ou_commun": "propre",
+        "demembrement": null
+      }
+    ],
+    "donations": [],
+    "legs": [],
+    "contrats": [],
+    "option_conjoint": "sans_objet"
+  },
+  "attendu": {
+    "quotes_parts": {
+      "alice": "1/2",
+      "nina": "1/4",
+      "leo": "1/4"
+    },
+    "masse_civile": "800000",
+    "assiette_fiscale": "800000",
+    "droits_par_heritier": [
+      {
+        "heritier_ref": "alice",
+        "lien_parente": "enfant",
+        "part_brute": "400000",
+        "abattement_residuel": "100000",
+        "part_taxable": "300000",
+        "droits_dus": "58194.35",
+        "lignes": [
+          {
+            "libelle": "Abattement ligne directe",
+            "montant": "100000",
+            "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Tranche 0 – 8 072 € à 5 %",
+            "montant": "403.60",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 8 072 – 12 109 € à 10 %",
+            "montant": "403.70",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 12 109 – 15 932 € à 15 %",
+            "montant": "573.45",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 15 932 – 300 000 € à 20 %",
+            "montant": "56813.60",
+            "article": "CGI art. 777, Tableau I"
+          }
+        ]
+      },
+      {
+        "heritier_ref": "nina",
+        "lien_parente": "arrière-petit-enfant (représentation à 2 niveaux)",
+        "part_brute": "200000",
+        "abattement_residuel": "100000",
+        "part_taxable": "100000",
+        "droits_dus": "18194.35",
+        "lignes": [
+          {
+            "libelle": "Abattement ligne directe (par représentation)",
+            "montant": "100000",
+            "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Tranche 0 – 8 072 € à 5 %",
+            "montant": "403.60",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 8 072 – 12 109 € à 10 %",
+            "montant": "403.70",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 12 109 – 15 932 € à 15 %",
+            "montant": "573.45",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 15 932 – 100 000 € à 20 %",
+            "montant": "16813.60",
+            "article": "CGI art. 777, Tableau I"
+          }
+        ]
+      },
+      {
+        "heritier_ref": "leo",
+        "lien_parente": "arrière-petit-enfant (représentation à 2 niveaux)",
+        "part_brute": "200000",
+        "abattement_residuel": "100000",
+        "part_taxable": "100000",
+        "droits_dus": "18194.35",
+        "lignes": [
+          {
+            "libelle": "Abattement ligne directe (par représentation)",
+            "montant": "100000",
+            "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Tranche 0 – 8 072 € à 5 %",
+            "montant": "403.60",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 8 072 – 12 109 € à 10 %",
+            "montant": "403.70",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 12 109 – 15 932 € à 15 %",
+            "montant": "573.45",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Tranche 15 932 – 100 000 € à 20 %",
+            "montant": "16813.60",
+            "article": "CGI art. 777, Tableau I"
+          }
+        ]
+      }
+    ],
+    "total_droits": "94583.05"
+  },
+  "sources": [
+    "Code civil, art. 734, 751, 752, 753, 913 (vérifiés Légifrance, 2026-09-15)",
+    "CGI, art. 777 (Tableau I), 779 (vérifiés Légifrance, 2026-09-15)",
+    "docs/referentiel-articles.md"
+  ],
+  "methode_verification": "calcul_manuel",
+  "statut": "verifie",
+  "note": null
+}

@@ -1,0 +1,90 @@
+{
+  "id": "12-bel-enfant",
+  "libelle": "Bel-enfant élevé 16 ans, legs testamentaire — article 788 III bis jugé non en vigueur",
+  "famille": "recomposee",
+  "entree": {
+    "defunt": "paul",
+    "as_of": "2026-09-15",
+    "famille": {
+      "personnes": [
+        {
+          "ref": "paul",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "claire",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "theo",
+          "vivant": true,
+          "age_a_la_reference": 24,
+          "handicap": false
+        }
+      ],
+      "liens_enfant": [],
+      "liens_conjoint": [
+        {
+          "epoux_a": "paul",
+          "epoux_b": "claire",
+          "regime": "separation_de_biens"
+        }
+      ]
+    },
+    "biens": [],
+    "donations": [],
+    "legs": [
+      {
+        "consenti_par": "paul",
+        "consenti_a": "theo",
+        "montant": "50000"
+      }
+    ],
+    "contrats": [],
+    "option_conjoint": "sans_objet"
+  },
+  "attendu": {
+    "quotes_parts": {},
+    "masse_civile": "0",
+    "assiette_fiscale": "50000",
+    "droits_par_heritier": [
+      {
+        "heritier_ref": "theo",
+        "lien_parente": "bel-enfant, non adopté (art. 788 III bis non en vigueur — voir ADR-015)",
+        "part_brute": "50000",
+        "abattement_residuel": "1594",
+        "part_taxable": "48406",
+        "droits_dus": "29043.60",
+        "lignes": [
+          {
+            "libelle": "Legs testamentaire",
+            "montant": "50000",
+            "article": "C. civ. art. 1002 (testament, hors périmètre du calcul, saisi tel quel)"
+          },
+          {
+            "libelle": "Abattement résiduel (à défaut d'autre abattement)",
+            "montant": "1594",
+            "article": "CGI art. 788, IV"
+          },
+          {
+            "libelle": "Droits : 48 406 € x 60 % (non-parents, dès le premier euro)",
+            "montant": "29043.60",
+            "article": "CGI art. 777, Tableau III"
+          }
+        ]
+      }
+    ],
+    "total_droits": "29043.60"
+  },
+  "sources": [
+    "docs/adr/ADR-015-article-788-III-bis-non-en-vigueur.md",
+    "CGI, art. 788 (IV), 777 (Tableau III) (vérifiés Légifrance, 2026-09-15)"
+  ],
+  "methode_verification": "calcul_manuel",
+  "statut": "a_verifier",
+  "note": "Ce cas dépend entièrement de la conclusion de l'ADR-015 (existence de l'article 788 III bis), elle-même marquée « confiance moyenne » : vérifiée par récupération automatisée de pages web (Légifrance x2, Doctrine.fr, vLex, texte intégral du JO), pas encore par une lecture humaine directe d'un navigateur. Si l'article s'avère en réalité en vigueur, ce cas devient faux et son résultat attendu doit être remplacé par la variante « hypothétique » déjà calculée : abattement 15 932 €, taxable 34 068 €, droits 20 440,80 € (écart de 8 602,80 € avec le calcul retenu ici). Exclu du score `poe eval` tant que cette confirmation n'a pas eu lieu (voir Q2, .claude/TODO.md)."
+}

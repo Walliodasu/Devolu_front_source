@@ -1,0 +1,114 @@
+{
+  "id": "09-assurance-vie-eclatee",
+  "libelle": "Contrat d'assurance-vie alimenté avant et après 70 ans, un seul bénéficiaire",
+  "famille": "assurance_vie",
+  "entree": {
+    "defunt": "paul",
+    "as_of": "2026-09-15",
+    "famille": {
+      "personnes": [
+        {
+          "ref": "paul",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "alice",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        }
+      ],
+      "liens_enfant": [
+        {
+          "enfant": "alice",
+          "parent": "paul"
+        }
+      ],
+      "liens_conjoint": []
+    },
+    "biens": [],
+    "donations": [],
+    "legs": [],
+    "contrats": [
+      {
+        "ref": "contrat1",
+        "souscripteur": "paul",
+        "primes": [
+          {
+            "ref": "prime1",
+            "montant": "250000",
+            "date_versement": "2021-03-01",
+            "age_souscripteur_au_versement": 65
+          },
+          {
+            "ref": "prime2",
+            "montant": "100000",
+            "date_versement": "2026-03-01",
+            "age_souscripteur_au_versement": 75
+          }
+        ],
+        "beneficiaires": [
+          "alice"
+        ]
+      }
+    ],
+    "option_conjoint": "sans_objet"
+  },
+  "attendu": {
+    "quotes_parts": {},
+    "masse_civile": "0",
+    "assiette_fiscale": "0",
+    "droits_par_heritier": [
+      {
+        "heritier_ref": "alice",
+        "lien_parente": "bénéficiaire assurance-vie",
+        "part_brute": "350000",
+        "abattement_residuel": "0",
+        "part_taxable": "167000",
+        "droits_dus": "19500.00",
+        "lignes": [
+          {
+            "libelle": "Prime versée à 65 ans (< 70 ans) — régime art. 990 I",
+            "montant": "250000",
+            "article": "CGI art. 990 I"
+          },
+          {
+            "libelle": "Abattement 990 I par bénéficiaire",
+            "montant": "152500",
+            "article": "CGI art. 990 I"
+          },
+          {
+            "libelle": "Prélèvement 990 I : 97 500 € x 20 % (≤ 700 000 €)",
+            "montant": "19500.00",
+            "article": "CGI art. 990 I"
+          },
+          {
+            "libelle": "Prime versée à 75 ans (> 70 ans) — régime art. 757 B",
+            "montant": "100000",
+            "article": "CGI art. 757 B"
+          },
+          {
+            "libelle": "Abattement 757 B global par assuré",
+            "montant": "30500",
+            "article": "CGI art. 757 B"
+          },
+          {
+            "libelle": "Fraction taxable 757 B (69 500 €), absorbée par l'abattement ligne directe non consommé",
+            "montant": "0",
+            "article": "CGI art. 757 B"
+          }
+        ]
+      }
+    ],
+    "total_droits": "19500.00"
+  },
+  "sources": [
+    "CGI, art. 990 I, 757 B (vérifiés Légifrance, 2026-09-15)",
+    "docs/referentiel-articles.md"
+  ],
+  "methode_verification": "calcul_manuel",
+  "statut": "verifie",
+  "note": "Cas isolé au contrat d'assurance-vie (aucun autre bien successoral) : l'abattement ligne directe de 100 000 € (art. 779, I) est donc entièrement disponible pour absorber la fraction taxable de l'art. 757 B. Un cas combinant assurance-vie et succession civile devrait partager ce même abattement entre les deux, ce qu'aucun des 9 cas du POC n'illustre : à ajouter au périmètre étendu si ce point doit être démontré."
+}

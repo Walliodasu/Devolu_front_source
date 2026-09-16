@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
- * Un champ de formulaire : libellé, contrôle projeté (`<input dvControle>`, `<select>`...), et une
- * erreur optionnelle sous le champ. Ne connaît rien de la validation elle-même (F3 la porte via
- * Reactive Forms) — un pur habillage visuel cohérent, jamais une règle.
+ * Un champ de formulaire : libellé, contrôle projeté (`<input>`, `<select>`...), et une erreur
+ * optionnelle sous le champ. Ne connaît rien de la validation elle-même (F3 la porte via des
+ * signaux, `CasStore` — voir `features/cas/`, jamais `ReactiveFormsModule`) — un pur habillage
+ * visuel cohérent, jamais une règle.
  */
 @Component({
   selector: 'dv-champ',

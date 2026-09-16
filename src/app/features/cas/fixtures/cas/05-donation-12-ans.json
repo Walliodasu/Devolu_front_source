@@ -1,0 +1,115 @@
+{
+  "id": "05-donation-12-ans",
+  "libelle": "Donation de 80 000 € il y a 12 ans : rappel fiscal, abattement partiellement consommé",
+  "famille": "rappel",
+  "entree": {
+    "defunt": "paul",
+    "as_of": "2026-09-15",
+    "famille": {
+      "personnes": [
+        {
+          "ref": "paul",
+          "vivant": false,
+          "age_a_la_reference": null,
+          "handicap": false
+        },
+        {
+          "ref": "alice",
+          "vivant": true,
+          "age_a_la_reference": null,
+          "handicap": false
+        }
+      ],
+      "liens_enfant": [
+        {
+          "enfant": "alice",
+          "parent": "paul"
+        }
+      ],
+      "liens_conjoint": []
+    },
+    "biens": [
+      {
+        "ref": "bien1",
+        "proprietaire": "paul",
+        "valeur_pleine_propriete": "300000",
+        "propre_ou_commun": "propre",
+        "demembrement": null
+      }
+    ],
+    "donations": [
+      {
+        "ref": "donation1",
+        "consentie_par": "paul",
+        "consentie_a": "alice",
+        "date": "2014-09-15",
+        "montant": "80000"
+      }
+    ],
+    "legs": [],
+    "contrats": [],
+    "option_conjoint": "sans_objet"
+  },
+  "attendu": {
+    "quotes_parts": {
+      "alice": "1/1"
+    },
+    "masse_civile": "380000",
+    "assiette_fiscale": "380000",
+    "droits_par_heritier": [
+      {
+        "heritier_ref": "alice",
+        "lien_parente": "enfant",
+        "part_brute": "300000",
+        "abattement_residuel": "20000",
+        "part_taxable": "280000",
+        "droits_dus": "54194.35",
+        "lignes": [
+          {
+            "libelle": "Abattement théorique (art. 779, I)",
+            "montant": "100000",
+            "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Donation du 2014-09-15 rappelée (< 15 ans)",
+            "montant": "80000",
+            "article": "CGI art. 784"
+          },
+          {
+            "libelle": "Abattement résiduel (100 000 - 80 000)",
+            "montant": "20000",
+            "article": "CGI art. 784"
+          },
+          {
+            "libelle": "Assiette cumulée (donation + part - abattement), taxée depuis la tranche 0",
+            "montant": "280000",
+            "article": "CGI art. 784"
+          },
+          {
+            "libelle": "Droits sur l'assiette cumulée (barème complet)",
+            "montant": "54194.35",
+            "article": "CGI art. 777, Tableau I"
+          },
+          {
+            "libelle": "Droits déjà dus sur la donation seule (fully absorbée par l'abattement à l'époque)",
+            "montant": "0",
+            "article": "CGI art. 784"
+          },
+          {
+            "libelle": "Droits dus aujourd'hui (54 194,35 - 0)",
+            "montant": "54194.35",
+            "article": "CGI art. 784"
+          }
+        ]
+      }
+    ],
+    "total_droits": "54194.35"
+  },
+  "sources": [
+    "CGI, art. 784, 779, 777 (vérifiés Légifrance, 2026-09-15)",
+    "docs/adr/ADR-012-rappel-fiscal-consomme-aussi-les-tranches.md"
+  ],
+  "methode_verification": "calcul_manuel",
+  "statut": "verifie",
+  "note": null
+}
