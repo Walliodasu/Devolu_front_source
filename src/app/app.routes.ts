@@ -11,4 +11,9 @@ export const routes: Routes = [
     loadComponent: () => import('./features/cas/cas').then((m) => m.Cas),
     title: 'Saisie du cas — Dévolu',
   },
+  {
+    path: 'resultat',
+    loadComponent: () => import('./features/resultat/resultat').then((m) => m.Resultat),
+    title: 'Résultat — Dévolu',
+  },
 ];

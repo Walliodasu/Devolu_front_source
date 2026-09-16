@@ -1,0 +1,38 @@
+<span class="inline-flex flex-col items-end gap-1 text-right">
+  <button
+    type="button"
+    class="dv-chiffres text-encre inline-flex items-baseline gap-1 underline decoration-dotted underline-offset-4"
+    [attr.aria-expanded]="ouvert()"
+    (click)="basculer()"
+  >
+    @if (dvLibelle(); as libelle) {
+      <span class="sr-only">{{ libelle }} :</span>
+    }
+    <span>{{ dvMontant() | dvMontant }}</span>
+    <span aria-hidden="true" class="text-encre-douce text-xs">{{ ouvert() ? '▲' : '▾' }}</span>
+  </button>
+
+  @if (ouvert()) {
+    <ul
+      class="border-filet bg-parchemin-profond flex w-64 flex-col gap-3 rounded-sm border p-3 text-left text-sm"
+    >
+      @for (ligne of dvLignes(); track ligne.libelle + ligne.article + ligne.montant) {
+        <li class="flex flex-col gap-1">
+          <div class="flex items-start justify-between gap-2">
+            <span>{{ ligne.libelle }}</span>
+            <span class="dv-chiffres text-encre-douce shrink-0 text-xs">
+              {{ ligne.operation }} {{ depuisApi(ligne.montant) | dvMontant }}
+            </span>
+          </div>
+          <p class="text-encre-douce text-xs">{{ ligne.detail }}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <dv-badge-article [dvArticle]="ligne.article" [dvUrl]="ligne.url_source ?? null" />
+            <span class="text-encre-douce text-xs">version du {{ ligne.article_version }}</span>
+          </div>
+        </li>
+      } @empty {
+        <li class="text-encre-douce">Aucune ligne de calcul disponible pour ce montant.</li>
+      }
+    </ul>
+  }
+</span>

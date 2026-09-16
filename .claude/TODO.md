@@ -179,9 +179,45 @@ format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf
 
 ## F4 — Résultat et sous-graphe de preuve (UC-04) ⭐
 
-- [ ] Écran résultat (droits, masse civile, assiette fiscale, avertissement jamais masqué).
-- [ ] Chaque montant cliquable déplie ses `LigneCalcul`.
-- [ ] Bandeau `millesime_referentiel` + `mentions_legales`.
+- [x] `features/resultat/resultat.ts` — machine à états signal (`attente`/`chargement`/`succes`/
+      `echec`), déclenchée par un bouton « Calculer » explicite (jamais automatique à l'entrée sur
+      la route — `CasStore.requete()` peut représenter un cas encore incomplet pendant la saisie,
+      un déclenchement implicite multiplierait les 422 pour rien). Injecte `CasStore` (F3) et
+      `DevolutionApi` sans dupliquer d'état. Affiche droits par héritier, masse civile, assiette
+      fiscale, total, **toutes** les variantes de dévolution (pas seulement la première). Un
+      `avertissement` non nul est rendu en `role="alert"`, jamais masqué (testé). Un
+      `ProblemeDetail` « aveu d'ignorance » (`estAveuDIgnorance`) est présenté comme une
+      explication honnête du produit, jamais comme une panne générique (testé, distinct du cas
+      d'erreur générique).
+- [x] `features/resultat/preuve/montant-preuve.ts` (`<dv-montant-preuve>`) — **seul composant
+      autorisé à utiliser `MontantPipe`** dans `features/resultat/` : montant replié par défaut,
+      déplié au clic sur ses `LigneCalcul` (libellé, opération, détail, `BadgeArticle` avec lien
+      Légifrance si `url_source`).
+- [x] Bandeau permanent (`MentionsLegales`, `millesime_referentiel` + `mentions_legales.texte`).
+- [x] **Test structurel « aucun montant sans preuve »** (`aucun-montant-sans-preuve.spec.ts`) —
+      un vrai test DOM (`TreeWalker` sur le rendu réel), pas un grep du texte source des gabarits
+      (essayé d'abord avec `node:fs`, abandonné : `tsconfig.spec.json` ne référence pas les types
+      Node, volontairement absents des dépendances) : cherche tout texte contenant « € » dont
+      l'élément parent n'est pas descendant d'un `<dv-montant-preuve>` — détecterait un
+      contournement par n'importe quel autre mécanisme, pas seulement `dvMontant` posé à la main.
+      Non tautologique : un test compagnon prouve que la détection n'est pas vide sur le rendu
+      réel.
+- [x] **Scénario requis par le plan** : fixture `resultat.fixture.ts` hand-mappée depuis
+      `Devolu_back_source/eval/cases/01-socle.json` (`attendu`) vers `SimulationResponse` — les
+      noms de champs diffèrent (`total_droits` → `fiscalite.total`, `droits_par_heritier` →
+      `fiscalite.par_heritier`) et ont été traduits à la main. Le rendu affiche **31 388,70 €**
+      (total) et **0,00 €** pour claire (exonération conjoint, CGI art. 796-0 bis), vérifié par
+      des assertions DOM ciblées sur le bon widget (pas un `toContain` global — deux bugs de test
+      trouvés et corrigés en écrivant ce scénario : un `toContain('0,00 €')` passait pour la
+      mauvaise raison, sous-chaîne de « 125 000,00 € » ; un `querySelectorAll` non scopé matchait
+      la ligne « claire » du tableau de dévolution civile avant celle du tableau de fiscalité).
+- [x] 113 tests au total (104 → 113). `npm run format`, `npx ng lint`, `npm test -- --watch=false`
+      et `npx ng build` tous verts. Route `/resultat` ajoutée (`app.routes.ts`).
+- [ ] **Portée volontairement réduite** : pas d'arbre dépliable multi-niveaux pour les
+      `LigneCalcul` (`LigneCalculOut` est un type plat côté API, rien à approfondir) ; pas de
+      polish visuel au-delà du design system existant (relève de F6, hors périmètre initial).
+- [ ] **Vérification visuelle en navigateur réel non effectuée** — même réserve que F1/F3.
+- [ ] Vérification indépendante de F4 (sous-agent distinct) pas encore faite.
 
 ## F5 — Conversation LangGraph en SSE
 
