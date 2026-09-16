@@ -65,16 +65,25 @@ function calculerParentIdDeMiseEnPage(
 
   // Propagation à point fixe : un conjoint peut lui-même être « sans parent » tant qu'un autre
   // conjoint de la chaîne n'a pas encore reçu de parentId lors d'une itération précédente.
+  //
+  // Garde anti-cycle : une saisie incohérente (mais pas rejetée par le formulaire — voir
+  // `lien-form.ts`) peut faire d'une personne à la fois le conjoint ET l'enfant de la même
+  // personne. Sans garde, on propagerait `parentIdDe.set(b, b)` (b devient son propre parent de
+  // mise en page) : `b` s'ajoute alors comme son propre enfant dans l'arbre brut, et plus personne
+  // n'est rattaché à la racine synthétique puisque `a` pointe vers `b` et `b` pointe vers
+  // lui-même — `hierarchy()` ne descend jamais jusqu'à eux et les deux personnes disparaissent
+  // silencieusement du rendu (aucune boucle infinie, mais une perte de données silencieuse, pire).
+  // On refuse donc toute propagation qui ferait d'une personne son propre parentId.
   let progresse = true;
   while (progresse) {
     progresse = false;
     for (const [a, b] of pairesConjugales) {
       const parentIdA = parentIdDe.get(a);
       const parentIdB = parentIdDe.get(b);
-      if (parentIdA !== undefined && parentIdB === undefined) {
+      if (parentIdA !== undefined && parentIdB === undefined && parentIdA !== b) {
         parentIdDe.set(b, parentIdA);
         progresse = true;
-      } else if (parentIdB !== undefined && parentIdA === undefined) {
+      } else if (parentIdB !== undefined && parentIdA === undefined && parentIdB !== a) {
         parentIdDe.set(a, parentIdB);
         progresse = true;
       }

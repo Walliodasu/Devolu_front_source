@@ -101,4 +101,21 @@ describe('calculerLayout', () => {
     expect(layout.noeuds).toHaveLength(1);
     expect(layout.liensFiliation).toHaveLength(0);
   });
+
+  it('ne perd personne quand un conjoint est aussi (à tort) déclaré enfant de l’autre conjoint', () => {
+    // Saisie incohérente mais pas rejetée par le formulaire (lien-form.ts ne l'empêche pas) :
+    // p1 est à la fois conjoint ET enfant de p2. Sans garde anti-cycle dans
+    // `calculerParentIdDeMiseEnPage`, p2 devient son propre parentId de mise en page, personne ne
+    // reste rattaché à la racine synthétique, et les deux personnes disparaissent du rendu.
+    const layout = calculerLayout(
+      [
+        { ref: 'p1', vivant: true, handicap: false, date_naissance: null },
+        { ref: 'p2', vivant: true, handicap: false, date_naissance: null },
+      ],
+      [{ enfant: 'p1', parent: 'p2' }],
+      [{ epoux_a: 'p1', epoux_b: 'p2', regime: 'separation_de_biens' }],
+      [],
+    );
+    expect(layout.noeuds.map((n) => n.ref).sort()).toEqual(['p1', 'p2']);
+  });
 });

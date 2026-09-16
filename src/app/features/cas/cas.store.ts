@@ -102,9 +102,13 @@ export const CasStore = signalStore(
         liensEnfant: etat.liensEnfant.filter((l) => l.enfant !== ref && l.parent !== ref),
         liensConjoint: etat.liensConjoint.filter((l) => l.epoux_a !== ref && l.epoux_b !== ref),
         liensPacs: etat.liensPacs.filter((l) => l.partenaire_a !== ref && l.partenaire_b !== ref),
-        biens: etat.biens.filter(
-          (b) => b.proprietaire !== ref && b.demembrement?.tiers_ref !== ref,
-        ),
+        // Un bien n'a qu'un seul propriétaire réel : si `ref` est le tiers d'un démembrement, le
+        // bien reste (son propriétaire, lui, existe toujours) — seul le démembrement devenu
+        // orphelin est effacé, jamais le bien entier (sans quoi retirer un usufruitier ferait
+        // disparaître à tort le patrimoine du nu-propriétaire restant, ou inversement).
+        biens: etat.biens
+          .filter((b) => b.proprietaire !== ref)
+          .map((b) => (b.demembrement?.tiers_ref === ref ? { ...b, demembrement: null } : b)),
         donations: etat.donations.filter((d) => d.consentie_par !== ref && d.consentie_a !== ref),
         legs: etat.legs.filter((l) => l.consenti_par !== ref && l.consenti_a !== ref),
         contrats: etat.contrats

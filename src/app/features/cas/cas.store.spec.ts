@@ -60,6 +60,24 @@ describe('CasStore', () => {
     expect(store.contrats().find((c) => c.ref === contratRef)).toBeUndefined();
   });
 
+  it('retirerPersonne du tiers d’un démembrement efface le démembrement mais garde le bien du propriétaire restant', () => {
+    const p1 = store.ajouterPersonne();
+    const p2 = store.ajouterPersonne();
+    const bienRef = store.ajouterBien(p1);
+    store.definirDemembrement(bienRef, {
+      role_defunt: 'nu_proprietaire',
+      tiers_ref: p2,
+      age_usufruitier: 70,
+    });
+
+    store.retirerPersonne(p2);
+
+    const bien = store.biens().find((b) => b.ref === bienRef);
+    expect(bien).toBeDefined();
+    expect(bien?.proprietaire).toBe(p1);
+    expect(bien?.demembrement).toBeNull();
+  });
+
   it('retirerPersonne retire p2 d’un tableau de bénéficiaires sans supprimer le contrat', () => {
     const p1 = store.ajouterPersonne();
     const p2 = store.ajouterPersonne();

@@ -160,12 +160,22 @@ format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf
       dans l'UI sur les fixtures (la méthode `CasStore.chargerRequete()` existe et est testée,
       mais rien dans `cas.html` ne l'appelle encore), pas de bouton de soumission vers l'API — F4
       n'existe pas encore, `CasStore.requete()` est le point d'intégration prévu pour lui.
-- [ ] Vérification indépendante de F3 (sous-agent distinct) pas encore faite — les deux tentatives
-      de délégation (implémentation puis vérification) ont échoué sur la limite de session du
-      compte (« session limit », réinitialisation 16 h 40 Europe/Paris), pas sur le travail
-      lui-même ; construit directement dans cette session en attendant, tests écrits au fil de
-      l'eau plutôt que délégués à un sous-agent dédié comme pour F0/F2 — à faire vérifier
-      indépendamment dès que possible.
+- [x] Vérification indépendante de F3 (sous-agent distinct) — verdict JAUNE → VERT après deux
+      correctifs réels, aucun ne touche D5 : 1. `CasStore.purgerRef` effaçait un `Bien` entier quand la personne retirée n'était que le
+      **tiers** de son démembrement (`demembrement.tiers_ref`), pas son propriétaire — un bien
+      de p1 nu-propriétaire disparaissait à tort si on retirait p2 usufruitier tiers. Prouvé par
+      un scénario jetable (bien de p1 démembré avec p2 tiers, `retirerPersonne(p2)` faisait
+      disparaître le bien). Corrigé : seul `proprietaire` fait disparaître le bien ; en tiers
+      disparu, seul `demembrement` repasse à `null`, le bien reste. Test permanent ajouté. 2. `arbre.layout.ts` perdait silencieusement deux personnes (aucune erreur, aucun
+      avertissement) sur une saisie incohérente mais non rejetée par `lien-form.ts` : une
+      personne déclarée à la fois conjointe ET enfant de son propre conjoint faisait boucler la
+      propagation à point fixe vers `parentId === sa propre ref`, détachant les deux personnes
+      de la racine synthétique. La boucle elle-même termine toujours (pas de blocage) — le
+      défaut est une perte de données silencieuse. Corrigé par une garde d'une ligne refusant
+      toute propagation circulaire. Test permanent ajouté.
+      104 tests au total (102 → 104). D5, la cascade `purgerRef` sur le reste du schéma, l'absence
+      de `d3-selection`, et la transformation `transformer.ts` (revérifiée une seconde fois
+      directement contre `_entree_brute`) confirmés conformes sans correctif nécessaire.
 
 ## F4 — Résultat et sous-graphe de preuve (UC-04) ⭐
 
