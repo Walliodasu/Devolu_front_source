@@ -1,0 +1,202 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+
+import { TYPE_SESSION_INTROUVABLE, estProblemeDetail } from '../../core/api/probleme.types';
+import {
+  ConversationApi,
+  EvenementConversation,
+  EvenementErreur,
+  QuestionOut,
+  ResultatConversation,
+} from '../../core/api/sse-conversation';
+import { depuisApi } from '../../domain/montant';
+import { BadgeArticle } from '../../ui/badge-article/badge-article';
+import { Bouton } from '../../ui/bouton/bouton';
+import { Carte } from '../../ui/carte/carte';
+import { Champ } from '../../ui/champ/champ';
+import { CasStore } from '../cas/cas.store';
+import { MontantPreuve } from '../resultat/preuve/montant-preuve';
+
+/** Un tour de fil déjà clos : la question posée par l'agent et la réponse que l'utilisateur y a
+ * apportée — sert uniquement à rejouer le fil à l'écran, jamais renvoyé à l'API sous cette forme
+ * (chaque tour part d'une requête `repondre(sessionId, reponse)` indépendante). */
+interface EchangeConversation {
+  readonly question: QuestionOut;
+  readonly reponse: string;
+}
+
+/**
+ * La machine à états du fil de conversation — sur le même principe que `resultat.ts` (F4) : un
+ * type explicite plutôt que des booléens indépendants qui pourraient dériver en incohérence.
+ *
+ * `session_expiree` est distingué d'`echec` bien que les deux naissent d'un rejet de
+ * `ConversationApi.repondre()` : un 404 sur `/repondre` est un mode de panne *nommé et attendu*
+ * (TTL 2 h, voir `api/routers/conversation.py`), pas une erreur générique — il se présente comme
+ * tel, jamais comme « une erreur inattendue est survenue ».
+ */
+type EtatConversation =
+  | { readonly type: 'attente' }
+  | { readonly type: 'ouverture' }
+  | { readonly type: 'question'; readonly question: QuestionOut }
+  | { readonly type: 'envoi'; readonly question: QuestionOut }
+  | { readonly type: 'resultat'; readonly resultat: ResultatConversation }
+  | { readonly type: 'erreur_flux'; readonly erreur: EvenementErreur }
+  | { readonly type: 'session_expiree' }
+  | { readonly type: 'echec'; readonly message: string };
+
+function construireEtatEchec(erreur: unknown): EtatConversation {
+  if (estProblemeDetail(erreur)) {
+    if (erreur.type === TYPE_SESSION_INTROUVABLE) {
+      return { type: 'session_expiree' };
+    }
+    return { type: 'echec', message: erreur.detail ?? erreur.title };
+  }
+  return {
+    type: 'echec',
+    message: 'Une erreur inattendue est survenue pendant la conversation. Réessayez plus tard.',
+  };
+}
+
+/**
+ * `features/conversation/` (F5, P6) — le fil de discussion LangGraph : élicitation et agent
+ * adverse posent leurs questions une à une (voir `agents/graph.py` côté backend), jusqu'à un
+ * `resultat` chiffré ou une `erreur` de domaine. Consomme `CasStore` exactement comme
+ * `features/resultat/` (F4) : la conversation démarre sur le cas déjà saisi dans `/cas`, jamais un
+ * second formulaire dupliqué.
+ *
+ * **Écart assumé, à signaler explicitement** : `ResultatConversation` (voir `openapi.d.ts`) ne
+ * porte ni `mentions_legales` ni `millesime_referentiel`, à la différence de
+ * `SimulationResponse`/`DroitsResponse`/etc. — la convention F0 « affichés sur tout écran de
+ * résultat » (`Devolu_front_source/CLAUDE.md`) ne peut donc pas être honorée ici tel quel : ces
+ * deux champs n'existent tout simplement pas dans ce que le backend renvoie sur cette route. Ce
+ * n'est pas un oubli côté front — rien à afficher qui ne soit pas dans la réponse (voir le rapport
+ * de la phase F5 pour le détail).
+ *
+ * Zoneless : chaque événement SSE reçu (`traiterEvenement`) est stocké via `signal.set`/`update`,
+ * jamais via `NgZone`/`ChangeDetectorRef` — voir la docstring de `ConversationApi`
+ * (`core/api/sse-conversation.ts`) qui explique pourquoi ça suffit pour programmer un nouveau
+ * cycle de détection de changement même si la lecture du flux tourne hors `NgZone`.
+ */
+@Component({
+  selector: 'dv-conversation',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [BadgeArticle, Bouton, Carte, Champ, MontantPreuve],
+  templateUrl: './conversation.html',
+})
+export class Conversation {
+  private readonly api = inject(ConversationApi);
+  private readonly cas = inject(CasStore);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly depuisApi = depuisApi;
+
+  private readonly sessionId = signal<string | null>(null);
+  private readonly etat = signal<EtatConversation>({ type: 'attente' });
+  protected readonly historique = signal<readonly EchangeConversation[]>([]);
+  protected readonly reponseSaisie = signal('');
+
+  private abonnement: Subscription | null = null;
+
+  protected readonly enAttente = computed(() => this.etat().type === 'attente');
+  protected readonly enOuverture = computed(() => this.etat().type === 'ouverture');
+  protected readonly questionCourante = computed(() => {
+    const e = this.etat();
+    return e.type === 'question' || e.type === 'envoi' ? e.question : null;
+  });
+  protected readonly enEnvoi = computed(() => this.etat().type === 'envoi');
+  protected readonly resultat = computed(() => {
+    const e = this.etat();
+    return e.type === 'resultat' ? e.resultat : null;
+  });
+  protected readonly erreurFlux = computed(() => {
+    const e = this.etat();
+    return e.type === 'erreur_flux' ? e.erreur : null;
+  });
+  protected readonly sessionExpiree = computed(() => this.etat().type === 'session_expiree');
+  protected readonly echec = computed(() => {
+    const e = this.etat();
+    return e.type === 'echec' ? e.message : null;
+  });
+  /** Un fil est « terminé » (résultat, erreur de domaine, session expirée ou échec générique) dès
+   * qu'un nouveau départ (« Nouvelle conversation ») redevient l'action pertinente à proposer. */
+  protected readonly termine = computed(() => {
+    const t = this.etat().type;
+    return t === 'resultat' || t === 'erreur_flux' || t === 'session_expiree' || t === 'echec';
+  });
+
+  /** Démarre une nouvelle conversation — utilisé au premier chargement de l'écran et par
+   * « Nouvelle conversation »/« Redémarrer » sur tout état terminal. Coupe explicitement un flux
+   * encore ouvert (défense contre un double clic) avant d'en ouvrir un nouveau. */
+  protected demarrer(): void {
+    this.abonnement?.unsubscribe();
+    this.sessionId.set(null);
+    this.historique.set([]);
+    this.reponseSaisie.set('');
+    this.etat.set({ type: 'ouverture' });
+    this.abonnement = this.api
+      .ouvrir(this.cas.requete())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (evenement) => this.traiterEvenement(evenement),
+        error: (erreur: unknown) => this.etat.set(construireEtatEchec(erreur)),
+        // Pas de `complete` : le dernier événement du flux (`resultat`/`erreur`/`question`) a déjà
+        // posé l'état final — rien à faire de plus ici.
+      });
+  }
+
+  protected surSaisieReponse(valeur: string): void {
+    this.reponseSaisie.set(valeur);
+  }
+
+  /** Envoie la réponse de l'utilisateur à la question courante — n'agit que si une question est
+   * effectivement en attente (garde-fou contre un `submit` de formulaire déclenché hors état, ex.
+   * touche Entrée pendant l'ouverture). */
+  protected envoyerReponse(): void {
+    const question = this.questionCourante();
+    const sessionId = this.sessionId();
+    const reponse = this.reponseSaisie().trim();
+    // `sessionId` est structurellement toujours posé avant qu'une `question` n'arrive (le backend
+    // émet toujours `session` en premier, voir `EvenementConversation`) — ce garde-fou protège
+    // contre une régression de ce contrat, pas contre un cas atteignable aujourd'hui.
+    if (!question || !sessionId || reponse.length === 0) return;
+
+    this.historique.update((h) => [...h, { question, reponse }]);
+    this.reponseSaisie.set('');
+    this.etat.set({ type: 'envoi', question });
+    this.abonnement?.unsubscribe();
+    this.abonnement = this.api
+      .repondre(sessionId, reponse)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (evenement) => this.traiterEvenement(evenement),
+        error: (erreur: unknown) => this.etat.set(construireEtatEchec(erreur)),
+      });
+  }
+
+  private traiterEvenement(evenement: EvenementConversation): void {
+    switch (evenement.type) {
+      case 'session':
+        this.sessionId.set(evenement.sessionId);
+        break;
+      case 'question':
+        this.etat.set({ type: 'question', question: evenement.question });
+        break;
+      case 'resultat':
+        this.etat.set({ type: 'resultat', resultat: evenement.resultat });
+        break;
+      case 'erreur':
+        // Un `erreur` SSE se présente en clair, dans le fil — jamais une exception non gérée qui
+        // ferait planter l'écran (même discipline que F4 pour un `ProblemeDetail`).
+        this.etat.set({ type: 'erreur_flux', erreur: evenement.erreur });
+        break;
+    }
+  }
+}

@@ -1,0 +1,138 @@
+<main class="mx-auto flex max-w-3xl flex-col gap-8 p-8">
+  <h1 class="font-titrage text-encre text-3xl font-medium">Conversation avec l'agent</h1>
+
+  @if (enAttente()) {
+    <p class="text-encre-douce">
+      L'agent pose une question à la fois — élicitation puis, si besoin, un contrôle contradictoire
+      — jusqu'à un résultat entièrement chiffré et sourcé. Reprend le cas déjà saisi dans l'écran de
+      saisie.
+    </p>
+    <div>
+      <button dvBouton type="button" (click)="demarrer()">Démarrer la conversation</button>
+    </div>
+  }
+
+  @if (enOuverture()) {
+    <p class="text-encre-douce text-sm" role="status">Ouverture de la conversation…</p>
+  }
+
+  @if (historique().length > 0) {
+    <ol class="flex flex-col gap-4">
+      @for (echange of historique(); track $index) {
+        <li class="border-filet flex flex-col gap-2 rounded-sm border p-4">
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-encre">{{ echange.question.texte }}</p>
+            <dv-badge-article [dvArticle]="echange.question.fondement_article" />
+          </div>
+          <p class="text-encre-douce text-sm">
+            <span class="font-medium">Votre réponse :</span> {{ echange.reponse }}
+          </p>
+        </li>
+      }
+    </ol>
+  }
+
+  @if (questionCourante(); as question) {
+    <dv-carte dvTitre="Question de l'agent">
+      <div class="mb-4 flex items-start justify-between gap-3">
+        <p class="text-encre">{{ question.texte }}</p>
+        <dv-badge-article [dvArticle]="question.fondement_article" />
+      </div>
+      <p class="text-encre-douce mb-3 text-xs">
+        {{
+          question.origine === 'adversary'
+            ? "Contrôle contradictoire — l'agent vérifie une hypothèse avant de conclure."
+            : 'Élicitation — un fait manque pour poursuivre le calcul.'
+        }}
+      </p>
+      <form class="flex items-end gap-3" (submit)="$event.preventDefault(); envoyerReponse()">
+        <dv-champ dvLibelle="Votre réponse" class="min-w-0 flex-1">
+          <input
+            type="text"
+            class="border-filet w-full rounded-sm border px-2 py-1 font-corps text-sm"
+            [value]="reponseSaisie()"
+            [disabled]="enEnvoi()"
+            (input)="surSaisieReponse($any($event.target).value)"
+          />
+        </dv-champ>
+        <button
+          dvBouton
+          type="submit"
+          [disabled]="enEnvoi() || reponseSaisie().trim().length === 0"
+        >
+          Envoyer
+        </button>
+      </form>
+      @if (enEnvoi()) {
+        <p class="text-encre-douce mt-2 text-sm" role="status">Envoi en cours…</p>
+      }
+    </dv-carte>
+  }
+
+  @if (resultat(); as r) {
+    @if (r.avertissements.length > 0) {
+      <div class="border-bordeaux-alerte bg-parchemin-profond rounded-sm border p-4" role="alert">
+        <p class="text-encre font-medium">Avertissements</p>
+        <ul class="text-encre mt-1 list-disc pl-5">
+          @for (avertissement of r.avertissements; track avertissement) {
+            <li>{{ avertissement }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <dv-carte dvTitre="Rapport">
+      <p class="text-encre whitespace-pre-line">{{ r.rapport }}</p>
+    </dv-carte>
+
+    <dv-carte dvTitre="Fiscalité (droits de mutation)">
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-encre font-medium">Total des droits dus</span>
+        <dv-montant-preuve
+          [dvMontant]="depuisApi(r.droits_total)"
+          [dvLignes]="r.fiscalite.lignes"
+          dvLibelle="Total des droits dus"
+        />
+      </div>
+    </dv-carte>
+
+    <div>
+      <button dvBouton type="button" (click)="demarrer()">Nouvelle conversation</button>
+    </div>
+  }
+
+  @if (erreurFlux(); as e) {
+    <dv-carte dvTitre="L'agent n'a pas pu conclure">
+      <p class="text-encre font-medium">{{ e.title }}</p>
+      <p class="text-encre-douce mt-1">{{ e.detail }}</p>
+      <p class="text-encre-douce mt-3 text-xs">
+        Ce n'est pas une panne : Dévolu signale honnêtement les cas juridiques qu'il ne gère pas
+        encore, plutôt que d'en approximer le résultat.
+      </p>
+      <div class="mt-4">
+        <button dvBouton type="button" (click)="demarrer()">Nouvelle conversation</button>
+      </div>
+    </dv-carte>
+  }
+
+  @if (sessionExpiree()) {
+    <dv-carte dvTitre="Session expirée">
+      <p class="text-encre">
+        Cette session a expiré, ou n'a jamais existé (durée de vie : 2 heures). Redémarrez la
+        conversation pour reprendre depuis le début.
+      </p>
+      <div class="mt-4">
+        <button dvBouton type="button" (click)="demarrer()">Redémarrer</button>
+      </div>
+    </dv-carte>
+  }
+
+  @if (echec(); as message) {
+    <dv-carte dvTitre="La conversation ne peut pas continuer">
+      <p class="text-encre">{{ message }}</p>
+      <div class="mt-4">
+        <button dvBouton type="button" (click)="demarrer()">Réessayer</button>
+      </div>
+    </dv-carte>
+  }
+</main>

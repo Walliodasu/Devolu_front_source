@@ -1,0 +1,163 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import { TYPE_SESSION_INTROUVABLE } from '../../core/api/probleme.types';
+import { Conversation } from './conversation';
+
+/** Construit une `Response` SSE minimale — même principe que `conversation-api.spec.ts`, gardé
+ * indépendant ici (fichier de test autonome, comme le reste du dépôt : `montant-preuve.spec.ts`
+ * ne dépend pas de `resultat.spec.ts` non plus). */
+function reponseSse(texte: string): Response {
+  return new Response(texte, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+}
+
+function reponseProblemeJson(status: number, corps: unknown): Response {
+  return new Response(JSON.stringify(corps), {
+    status,
+    headers: { 'Content-Type': 'application/problem+json' },
+  });
+}
+
+/** Laisse la boucle de lecture asynchrone de `ConversationApi` (plusieurs `await` en chaîne :
+ * `fetch`, `Response.json()`/lecture du flux, `ReadableStreamDefaultReader.read()`) progresser
+ * jusqu'à son prochain point d'attente stable — une seule `Promise.resolve()` ne suffit pas, le
+ * nombre exact de sauts de microtâches internes n'étant pas un détail à figer dans ce test. Un
+ * macrotâche (`setTimeout`) garantit que toute chaîne de microtâches en attente s'est bien vidée. */
+function laisserProgresser(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+const EVT_SESSION = 'event: session\ndata: {"session_id":"sess-1"}\n\n';
+const EVT_QUESTION_AGE =
+  'event: question\ndata: {"code":"age_conjoint","texte":"Quel est l\'âge du conjoint ?","fondement_article":"CGI-669","origine":"elicitor"}\n\n';
+const EVT_RESULTAT =
+  'event: resultat\ndata: {"fiscalite":{"assiette_fiscale":"500000","par_heritier":[],"total":"31388.70","lignes":[{"libelle":"Total","montant":"31388.70","operation":"=","article":"CGI-777","article_version":"2026-01-01","detail":"Somme des droits.","url_source":null}]},"rapport":"Les droits totaux s\'élèvent à 31 388,70 €.","avertissements":["Le régime matrimonial n\'a pas pu être confirmé par l\'agent adverse."],"droits_total":"31388.70"}\n\n';
+const EVT_ERREUR =
+  'event: erreur\ndata: {"type":"https://devolu.app/erreurs/configuration-non-geree","title":"Configuration juridique hors périmètre","detail":"Le PACS n\'est pas géré par le moteur."}\n\n';
+
+describe('Conversation', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function creerComposant() {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(Conversation);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('affiche le bouton de démarrage et n’appelle pas fetch avant le clic', () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal('fetch', mockFetch);
+    const fixture = creerComposant();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Démarrer la conversation',
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it(
+    'fil complet : question de l’élicitor, réponse envoyée, résultat affiché avec ses ' +
+      'avertissements jamais masqués',
+    async () => {
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValueOnce(reponseSse(EVT_SESSION + EVT_QUESTION_AGE))
+        .mockResolvedValueOnce(reponseSse(EVT_RESULTAT));
+      vi.stubGlobal('fetch', mockFetch);
+
+      const fixture = creerComposant();
+      const el = fixture.nativeElement as HTMLElement;
+
+      (el.querySelector('button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      await laisserProgresser();
+      fixture.detectChanges();
+
+      expect(el.textContent).toContain("Quel est l'âge du conjoint ?");
+      expect(el.textContent).toContain('CGI-669');
+
+      const champ = el.querySelector('input[type="text"]') as HTMLInputElement;
+      champ.value = '72 ans';
+      champ.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+
+      const formulaire = el.querySelector('form') as HTMLFormElement;
+      formulaire.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+      await laisserProgresser();
+      fixture.detectChanges();
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      const [urlRepondre, initRepondre] = mockFetch.mock.calls[1] as [string, RequestInit];
+      expect(urlRepondre).toContain('/sess-1/repondre');
+      expect(JSON.parse(initRepondre.body as string)).toEqual({ reponse: '72 ans' });
+
+      // Le tour précédent reste visible dans le fil, question et réponse.
+      expect(el.textContent).toContain("Quel est l'âge du conjoint ?");
+      expect(el.textContent).toContain('72 ans');
+
+      // Le résultat : rapport, et l'avertissement JAMAIS masqué (même discipline que F4).
+      expect(el.textContent).toContain("Les droits totaux s'élèvent");
+      const alerte = el.querySelector('[role="alert"]') as HTMLElement | null;
+      expect(alerte).not.toBeNull();
+      expect(alerte?.textContent).toContain("Le régime matrimonial n'a pas pu être confirmé");
+
+      expect(el.textContent).toContain('Nouvelle conversation');
+    },
+  );
+
+  it('un événement "erreur" en cours de fil s’affiche en clair, jamais comme une panne muette', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(reponseSse(EVT_SESSION + EVT_ERREUR)));
+
+    const fixture = creerComposant();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await laisserProgresser();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain("L'agent n'a pas pu conclure");
+    expect(el.textContent).toContain('Configuration juridique hors périmètre');
+    expect(el.textContent).toContain("n'est pas une panne");
+  });
+
+  it('une session expirée (404 sur /repondre) est présentée distinctement, pas comme une panne générique', async () => {
+    const probleme = {
+      type: TYPE_SESSION_INTROUVABLE,
+      title: 'Session de conversation introuvable',
+      status: 404,
+      detail: "Cette session n'existe pas ou a expiré (TTL 2 h).",
+    };
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(reponseSse(EVT_SESSION + EVT_QUESTION_AGE))
+      .mockResolvedValueOnce(reponseProblemeJson(404, probleme));
+    vi.stubGlobal('fetch', mockFetch);
+
+    const fixture = creerComposant();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await laisserProgresser();
+    fixture.detectChanges();
+
+    const champ = el.querySelector('input[type="text"]') as HTMLInputElement;
+    champ.value = '72 ans';
+    champ.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { cancelable: true }),
+    );
+    fixture.detectChanges();
+    await laisserProgresser();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Session expirée');
+    expect(el.textContent).toContain('Redémarrer');
+    expect(el.textContent).not.toContain('erreur inattendue');
+  });
+});

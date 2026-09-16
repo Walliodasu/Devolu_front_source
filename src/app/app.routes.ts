@@ -16,4 +16,9 @@ export const routes: Routes = [
     loadComponent: () => import('./features/resultat/resultat').then((m) => m.Resultat),
     title: 'Résultat — Dévolu',
   },
+  {
+    path: 'conversation',
+    loadComponent: () => import('./features/conversation/conversation').then((m) => m.Conversation),
+    title: 'Conversation — Dévolu',
+  },
 ];
