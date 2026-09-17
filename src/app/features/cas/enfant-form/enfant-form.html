@@ -1,0 +1,105 @@
+@if (personne(); as p) {
+  <div class="border-filet rounded-dv border p-4">
+    <div class="flex flex-wrap items-end gap-4">
+      <label class="flex flex-1 flex-col gap-1">
+        <span class="text-encre-douce text-petit">Prénom</span>
+        <input
+          type="text"
+          class="w-full"
+          placeholder="Prénom de l'enfant"
+          [value]="prenomDe(ref())"
+          (input)="nommer(ref(), $any($event.target).value)"
+        />
+      </label>
+
+      <button dvBouton dvVariante="discret" type="button" (click)="cas.retirerDescendance(ref())">
+        Retirer
+      </button>
+    </div>
+
+    @if (filiationSePose()) {
+      <div class="mt-4">
+        <dv-segment
+          dvLibelle="Enfant de qui ?"
+          [dvOptions]="optionsFiliation"
+          [dvValeur]="filiation()"
+          (dvValeurChange)="definirFiliation($event)"
+        />
+      </div>
+    }
+
+    <div class="mt-4 flex flex-col gap-3">
+      <dv-bascule
+        dvLibelle="Décédé(e) avant le défunt"
+        dvAide="Ses propres enfants viennent alors à sa place, par représentation."
+        [dvActif]="predecede()"
+        (dvActifChange)="definirPredecede(ref(), $event)"
+      />
+      <dv-bascule
+        dvLibelle="En situation de handicap"
+        dvAide="Ouvre droit à un abattement spécifique."
+        [dvActif]="p.handicap"
+        (dvActifChange)="definirHandicap(ref(), $event)"
+      />
+    </div>
+
+    @if (predecede()) {
+      <div class="border-filet mt-4 border-t pt-4">
+        <p class="text-encre-douce text-petit mb-3">
+          Les enfants de {{ ref() | dvPrenom }} héritent à sa place.
+        </p>
+
+        @for (ligne of lignes(); track ligne.cle) {
+          <div
+            class="border-filet mb-2 border-l pl-4"
+            [style.margin-left.rem]="ligne.profondeur * 1.25"
+          >
+            @if (ligne.type === 'personne') {
+              <div class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-1 flex-col gap-1">
+                  <span class="text-encre-douce text-petit">Prénom</span>
+                  <input
+                    type="text"
+                    class="w-full"
+                    placeholder="Prénom"
+                    [value]="prenomDe(ligne.ref)"
+                    (input)="nommer(ligne.ref, $any($event.target).value)"
+                  />
+                </label>
+                <button
+                  dvBouton
+                  dvVariante="discret"
+                  type="button"
+                  (click)="cas.retirerDescendance(ligne.ref)"
+                >
+                  Retirer
+                </button>
+              </div>
+              <div class="mt-2 flex flex-col gap-2">
+                <dv-bascule
+                  dvLibelle="Décédé(e) avant le défunt"
+                  [dvActif]="estPredecede(ligne.ref)"
+                  (dvActifChange)="definirPredecede(ligne.ref, $event)"
+                />
+                <dv-bascule
+                  dvLibelle="En situation de handicap"
+                  [dvActif]="estHandicape(ligne.ref)"
+                  (dvActifChange)="definirHandicap(ligne.ref, $event)"
+                />
+              </div>
+            } @else {
+              <button
+                dvBouton
+                dvVariante="secondaire"
+                type="button"
+                (click)="cas.ajouterDescendant(ligne.parentRef)"
+              >
+                Ajouter un enfant à {{ ligne.parentRef | dvPrenom }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

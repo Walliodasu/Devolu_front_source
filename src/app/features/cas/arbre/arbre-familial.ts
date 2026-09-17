@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
-import { NomPipe } from '../../../core/annuaire/nom.pipe';
+import { PrenomPipe } from '../prenom.pipe';
 import { Carte } from '../../../ui/carte/carte';
 import { CasStore } from '../cas.store';
 import { calculerLayout } from './arbre.layout';
@@ -17,7 +17,7 @@ const MARGE = 60;
 @Component({
   selector: 'dv-arbre-familial',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Carte, NomPipe],
+  imports: [Carte, PrenomPipe],
   templateUrl: './arbre-familial.html',
 })
 export class ArbreFamilial {

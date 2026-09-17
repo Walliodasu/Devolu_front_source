@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { NomPipe } from '../../../core/annuaire/nom.pipe';
+import { PrenomPipe } from '../prenom.pipe';
 import { Bouton } from '../../../ui/bouton/bouton';
 import { Champ } from '../../../ui/champ/champ';
 import { CasStore } from '../cas.store';
@@ -16,7 +16,7 @@ import { RoleDefunt } from '../cas.types';
 @Component({
   selector: 'dv-bien-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Champ, FormsModule, NomPipe],
+  imports: [Bouton, Champ, FormsModule, PrenomPipe],
   templateUrl: './bien-form.html',
 })
 export class BienForm {

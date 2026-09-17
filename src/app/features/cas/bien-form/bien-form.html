@@ -2,13 +2,9 @@
   <div class="border-filet flex flex-col gap-2 border-b py-3 last:border-b-0">
     <div class="flex flex-wrap items-end gap-4">
       <dv-champ dvLibelle="Propriétaire">
-        <select
-          class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
-          [ngModel]="b.proprietaire"
-          (ngModelChange)="surChangementProprietaire($event)"
-        >
+        <select [ngModel]="b.proprietaire" (ngModelChange)="surChangementProprietaire($event)">
           @for (p of cas.personnes(); track p.ref) {
-            <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+            <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
           }
         </select>
       </dv-champ>
@@ -17,18 +13,14 @@
         <input
           type="text"
           inputmode="decimal"
-          class="dv-chiffres border-filet w-32 rounded-sm border px-2 py-1 font-corps text-sm"
+          class="dv-chiffres w-32"
           [value]="b.valeur_pleine_propriete"
           (change)="surChangementValeur($any($event.target).value)"
         />
       </dv-champ>
 
       <dv-champ dvLibelle="Nature">
-        <select
-          class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
-          [ngModel]="b.propre_ou_commun"
-          (ngModelChange)="surChangementNature($event)"
-        >
+        <select [ngModel]="b.propre_ou_commun" (ngModelChange)="surChangementNature($event)">
           <option value="propre">Propre</option>
           <option value="commun">Commun</option>
         </select>
@@ -51,11 +43,7 @@
         class="border-filet bg-parchemin-profond flex flex-wrap items-end gap-4 rounded-sm border p-3"
       >
         <dv-champ dvLibelle="Rôle du défunt">
-          <select
-            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
-            [ngModel]="d.role_defunt"
-            (ngModelChange)="surChangementRoleDefunt($event)"
-          >
+          <select [ngModel]="d.role_defunt" (ngModelChange)="surChangementRoleDefunt($event)">
             <option value="usufruitier">Usufruitier</option>
             <option value="nu_proprietaire">Nu-propriétaire</option>
             <option value="pleine_propriete">Pleine propriété</option>
@@ -63,14 +51,10 @@
         </dv-champ>
 
         <dv-champ dvLibelle="Tiers (usufruitier ou nu-propriétaire)">
-          <select
-            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
-            [ngModel]="d.tiers_ref ?? ''"
-            (ngModelChange)="surChangementTiers($event)"
-          >
+          <select [ngModel]="d.tiers_ref ?? ''" (ngModelChange)="surChangementTiers($event)">
             <option value="">—</option>
             @for (p of cas.personnes(); track p.ref) {
-              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+              <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
             }
           </select>
         </dv-champ>
@@ -80,7 +64,7 @@
             type="number"
             min="0"
             max="120"
-            class="border-filet w-20 rounded-sm border px-2 py-1 font-corps text-sm"
+            class="w-20"
             [value]="d.age_usufruitier ?? ''"
             (change)="surChangementAgeUsufruitier($any($event.target).value)"
           />

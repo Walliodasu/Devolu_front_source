@@ -115,67 +115,71 @@ format:check` échoue dès `npm ci` sur un checkout Windows neuf, `core.autocrlf
 
 ## F3 — Saisie du cas et arbre familial
 
-- [x] `features/cas/cas.store.ts` — `SignalStore` `@ngrx/signals`, `providedIn: 'root'`, état
-      typé sur les schémas d'`openapi.d.ts` (`cas.types.ts`) — jamais un `FormGroup`
-      (`ReactiveFormsModule`), conformément au plan (« formulaire en signaux »). Computed
-      `requete(): SimulationRequest` assemble l'état courant en une seule fonction de
-      sérialisation. `retirerPersonne(ref)` purge en cascade toute trace de la `ref` disparue
-      (liens, biens, donations, legs, contrats, défunt) — une référence pendante est donc
-      structurellement impossible, jamais seulement validée a posteriori. `definirDefunt(ref)`
-      passe systématiquement `vivant: false` (contradiction structurelle sinon, pas une règle de
-      calcul). **Aucun prénom dans cet état** : `personne-form.ts` écrit le prénom exclusivement
-      dans `AnnuaireStore` (décision D5), jamais dans `CasStore`.
-- [x] `features/cas/{personne-form,lien-form,bien-form,transfert-form}/` — sous-composants
-      `OnPush`/signaux pour personnes (+ démembrement optionnel sur les biens), liens
-      enfant/conjoint/pacs, donations/legs/contrats+primes. Chaque sélecteur de `ref` n'énumère
-      que `cas.personnes()` — aucune saisie libre de référence possible.
-- [x] `features/cas/arbre/arbre-familial.ts` + `arbre.layout.ts` — SVG rendu entièrement par
-      Angular (`@for` sur des nœuds déjà positionnés), `d3-hierarchy` (`hierarchy()` + `tree()`)
-      utilisé uniquement pour calculer des coordonnées, jamais pour toucher le DOM
-      (`d3-selection` absent du dépôt). Une racine synthétique donne à `d3-hierarchy` l'origine
-      unique qu'il exige ; un conjoint sans parent connu est rattaché au même `parentId` que son
-      époux/partenaire par une propagation à point fixe, pour apparaître au même niveau plutôt
-      qu'à la racine. Testé sur les cas 03 (une souche) et 04 (deux niveaux) : la représentation
-      d'un enfant prédécédé place bien ses propres enfants à un niveau strictement inférieur.
-- [x] `features/cas/fixtures/` — les 9 cas de référence (`Devolu_back_source/eval/cases/*.json`)
-      copiés tels quels sous `fixtures/cas/`, plus `transformer.ts`. **Transformation vérifiée
-      directement contre le code Python source**
-      (`Devolu_back_source/tests/integration/test_simulation_endpoint.py::_entree_brute`, lu le
-      2026-09-16), pas contre une paraphrase : `age_a_la_reference` est **supprimé** sur chaque
-      personne (il ne devient jamais `date_naissance` — un résumé antérieur de ce document
-      l'affirmait à tort, corrigé ici) ; `age_usufruitier_a_la_reference` est **renommé**
-      `age_usufruitier` dans un `demembrement`. 13 tests, dont un paramétré sur les 9 cas qui
-      vérifie qu'aucune `ref` citée (liens, donations, legs, contrats, bénéficiaires) ne pointe
-      vers une personne absente.
-- [x] 102 tests au total (27 nouveaux : 13 transform + 6 layout + 8 store). `npm run format`,
-      `npx ng lint`, `npm test -- --watch=false` et `npx ng build` tous verts. Route `/cas`
-      ajoutée (`app.routes.ts`), fumée vérifiée via `ng serve` + `curl` (200 sur `/cas` et
-      `/atelier`).
-- [ ] **Vérification visuelle en navigateur réel non effectuée** — même réserve que F1 : aucun
-      outil de navigateur disponible dans cette session. L'arbre SVG n'a jamais été vu rendu par
-      un œil humain ; la disposition (`nodeSize`, superposition des libellés sur un cas à
-      beaucoup de personnes) mérite un vrai contrôle visuel avant mise en avant du produit.
-- [ ] **Portée volontairement réduite, à documenter pour la suite** : pas de repositionnement
-      manuel des nœuds de l'arbre (glisser-déposer), pas de bouton « charger un exemple » branché
-      dans l'UI sur les fixtures (la méthode `CasStore.chargerRequete()` existe et est testée,
-      mais rien dans `cas.html` ne l'appelle encore), pas de bouton de soumission vers l'API — F4
-      n'existe pas encore, `CasStore.requete()` est le point d'intégration prévu pour lui.
-- [x] Vérification indépendante de F3 (sous-agent distinct) — verdict JAUNE → VERT après deux
-      correctifs réels, aucun ne touche D5 : 1. `CasStore.purgerRef` effaçait un `Bien` entier quand la personne retirée n'était que le
-      **tiers** de son démembrement (`demembrement.tiers_ref`), pas son propriétaire — un bien
-      de p1 nu-propriétaire disparaissait à tort si on retirait p2 usufruitier tiers. Prouvé par
-      un scénario jetable (bien de p1 démembré avec p2 tiers, `retirerPersonne(p2)` faisait
-      disparaître le bien). Corrigé : seul `proprietaire` fait disparaître le bien ; en tiers
-      disparu, seul `demembrement` repasse à `null`, le bien reste. Test permanent ajouté. 2. `arbre.layout.ts` perdait silencieusement deux personnes (aucune erreur, aucun
-      avertissement) sur une saisie incohérente mais non rejetée par `lien-form.ts` : une
-      personne déclarée à la fois conjointe ET enfant de son propre conjoint faisait boucler la
-      propagation à point fixe vers `parentId === sa propre ref`, détachant les deux personnes
-      de la racine synthétique. La boucle elle-même termine toujours (pas de blocage) — le
-      défaut est une perte de données silencieuse. Corrigé par une garde d'une ligne refusant
-      toute propagation circulaire. Test permanent ajouté.
-      104 tests au total (102 → 104). D5, la cascade `purgerRef` sur le reste du schéma, l'absence
-      de `d3-selection`, et la transformation `transformer.ts` (revérifiée une seconde fois
-      directement contre `_entree_brute`) confirmés conformes sans correctif nécessaire.
+**Refondu le 2026-09-17** après un retour de Wassim sur le rendu réel en navigateur (« très moche
+et peu intuitif »). La version précédente transcrivait `SimulationRequest` champ par champ : on
+ajoutait des « personnes », puis on construisait séparément des « liens familiaux » dans trois
+rubriques FILIATION / CONJOINTS / PACS, chacune avec une paire de menus déroulants. Ce qui suit
+décrit le parcours actuel ; l'ancien n'existe plus (`lien-form/` et `personne-form/` supprimés).
+
+- [x] `features/cas/cas.store.ts` — deux niveaux d'API qui cohabitent délibérément : les
+      **primitives structurelles** (`ajouterPersonne`, `ajouterLienEnfant`, `majBien`…), qui collent
+      au schéma et servent aux fixtures et aux tests ; et les **gestes du parcours**
+      (`ajouterEnfant`, `definirSituationConjugale`, `ajouterDescendant`…), qui parlent famille et
+      composent les primitives. L'écran n'utilise que les seconds : « ajouter un enfant » est *un*
+      geste, jamais « créer une personne » puis « créer un lien ».
+- [x] **`option_conjoint` rendu honnête à la source.** L'état porte désormais `null` = « l'utilisateur
+      n'a pas répondu », distinct de `'sans_objet'` = « la question ne se pose pas ». Ce qui part à
+      l'API quand la question se pose sans réponse est `'non_exercee'` et **jamais** `'sans_objet'` :
+      vérifié dans `r1_devolution.py`, le backend traite `'sans_objet'` *exactement* comme
+      `'quart_pp'`, donc l'ancien défaut tranchait une option juridique en silence — ce que
+      `CLAUDE.md` interdit. `'non_exercee'` fait au contraire renvoyer les deux branches (décision
+      D7). Le remappage de `features/conversation/requeteConversation()` devient inoffensif au lieu
+      d'être indispensable : aucun double emploi, les deux traitent le même défaut, ici à la source
+      et là en dernier recours.
+- [x] **La question de l'article 757 n'est posée que quand elle existe** : conjoint *marié*
+      survivant **et** tous les enfants issus des deux époux. Aligné sur
+      `r1_devolution.py::_tous_enfants_communs` (à défaut, art. 757 al. 2 : le quart en pleine
+      propriété, sans choix). C'est une règle d'*affichage* — poser ou non la question — jamais un
+      calcul : rien côté front ne décide d'une dévolution.
+- [x] **Le bel-enfant est exprimable** (cas de référence 12) : chaque enfant porte « des deux / du
+      défunt seulement / du conjoint seulement » dès qu'un conjoint existe. Sans cette distinction
+      le cas 12 était littéralement impossible à saisir dans l'ancienne interface.
+- [x] **La représentation est visible dès la saisie** : une bascule « décédé(e) avant le défunt »
+      déplie les enfants de l'enfant, à n'importe quelle profondeur
+      (`CasStore.lignesRepresentation`, aplatie plutôt que rendue récursivement pour que l'ordre du
+      DOM suive l'ordre visuel, donc l'ordre de tabulation). Retirer un enfant prédécédé emporte
+      toute sa descendance, jamais des orphelins encore transmis à l'API.
+- [x] Parcours en cinq sections numérotées (`dv-section`) : la personne décédée, son conjoint, ses
+      enfants, le patrimoine, ce qui avait déjà été transmis (replié par défaut).
+- [x] **Le jargon a disparu de l'écran** : `as_of` s'appelle « date du décès » (c'est bien ce qu'il
+      désigne — il sélectionne la version du droit applicable, ADR-009) ; plus aucune `ref` opaque
+      n'est affichée nulle part (`PrenomPipe`, qui retombe sur « Personne sans prénom » là où
+      `dvNom` retombait sur `p3`), verrouillé par un test qui échoue sur toute occurrence de
+      `/p\d+/` dans le DOM rendu.
+- [x] **L'arbre est visible pendant la saisie**, en panneau latéral collant sur grand écran, et se
+      met à jour à la frappe — au lieu d'une carte vide en bas de page. `arbre.layout.ts` n'a pas
+      été touché (deux correctifs de bugs réels y vivent, dont une garde anti-cycle).
+- [x] **« Charger un cas d'exemple »** : les neuf cas de référence, chargés dans le formulaire *et*
+      dans l'annuaire, en un clic (`fixtures/exemples.ts`). Ils existaient en fixtures de test
+      depuis F3 mais rien ne les appelait. Pour une démonstration c'est le meilleur rapport
+      valeur/effort du lot.
+- [x] **L'appel à l'action est explicite** : « Calculer les droits » en fin de parcours, désactivé
+      tant que le cas est incomplet **avec la liste de ce qui manque en français**. Il passe par
+      `features/resultat/demande-calcul.ts`, un relais qui se consomme : `Resultat` ne déclenche
+      toujours **jamais** de calcul sur simple activation de route (garantie F4 intacte), il
+      poursuit seulement une demande explicite née d'un clic.
+- [x] 192 tests au total (169 → 192). `cas.parcours.spec.ts` verrouille les règles juridiques
+      d'affichage (art. 757, bel-enfant, représentation sur deux niveaux, `option_conjoint`) ;
+      `cas.spec.ts` rend les neuf exemples dans le composant réel — ce qui exerce aussi
+      `bien-form` et `transfert-form`, invisibles tant qu'aucun bien ni donation n'existe.
+- [ ] **Vérification visuelle en navigateur réel non effectuée** — aucun outil de navigateur dans
+      cette session. Le rendu, l'équilibre des sections, le panneau latéral collant et la
+      lisibilité de l'arbre restent à juger à l'œil. C'est précisément ce qui a manqué la première
+      fois : la page blanche sur `/` comme la laideur du formulaire ont traversé un build, un lint
+      et 142 tests verts sans être vues.
+- [ ] Vérification indépendante de la refonte (sous-agent distinct) pas encore faite — les deux
+      tentatives ont été coupées par la limite de session du compte, pas par le travail.
+
 
 ## F4 — Résultat et sous-graphe de preuve (UC-04) ⭐
 

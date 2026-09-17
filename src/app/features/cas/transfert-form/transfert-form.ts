@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { NomPipe } from '../../../core/annuaire/nom.pipe';
+import { PrenomPipe } from '../prenom.pipe';
 import { Bouton } from '../../../ui/bouton/bouton';
 import { Carte } from '../../../ui/carte/carte';
 import { CasStore } from '../cas.store';
@@ -15,7 +15,7 @@ import { CasStore } from '../cas.store';
 @Component({
   selector: 'dv-transfert-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bouton, Carte, FormsModule, NomPipe],
+  imports: [Bouton, Carte, FormsModule, PrenomPipe],
   templateUrl: './transfert-form.html',
 })
 export class TransfertForm {

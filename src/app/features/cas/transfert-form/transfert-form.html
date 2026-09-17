@@ -5,34 +5,31 @@
       @for (d of cas.donations(); track d.ref) {
         <div class="flex flex-wrap items-end gap-2 py-1">
           <select
-            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
             [ngModel]="d.consentie_par"
             (ngModelChange)="cas.majDonation(d.ref, { consentie_par: $event })"
           >
             @for (p of cas.personnes(); track p.ref) {
-              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+              <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
             }
           </select>
           <span class="font-corps text-sm">→</span>
           <select
-            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
             [ngModel]="d.consentie_a"
             (ngModelChange)="cas.majDonation(d.ref, { consentie_a: $event })"
           >
             @for (p of cas.personnes(); track p.ref) {
-              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+              <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
             }
           </select>
           <input
             type="date"
-            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
             [value]="d.date"
             (change)="cas.majDonation(d.ref, { date: $any($event.target).value })"
           />
           <input
             type="text"
             inputmode="decimal"
-            class="dv-chiffres border-filet w-28 rounded-sm border px-2 py-1 font-corps text-sm"
+            class="dv-chiffres w-28"
             [value]="d.montant"
             (change)="cas.majDonation(d.ref, { montant: $any($event.target).value })"
           />
@@ -61,28 +58,26 @@
       @for (l of cas.legs(); track $index) {
         <div class="flex flex-wrap items-end gap-2 py-1">
           <select
-            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
             [ngModel]="l.consenti_par"
             (ngModelChange)="cas.majLegs($index, { consenti_par: $event })"
           >
             @for (p of cas.personnes(); track p.ref) {
-              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+              <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
             }
           </select>
           <span class="font-corps text-sm">→</span>
           <select
-            class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
             [ngModel]="l.consenti_a"
             (ngModelChange)="cas.majLegs($index, { consenti_a: $event })"
           >
             @for (p of cas.personnes(); track p.ref) {
-              <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+              <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
             }
           </select>
           <input
             type="text"
             inputmode="decimal"
-            class="dv-chiffres border-filet w-28 rounded-sm border px-2 py-1 font-corps text-sm"
+            class="dv-chiffres w-28"
             [value]="l.montant"
             (change)="cas.majLegs($index, { montant: $any($event.target).value })"
           />
@@ -110,12 +105,11 @@
           <div class="flex flex-wrap items-end gap-2">
             <span class="font-corps text-sm">Souscripteur</span>
             <select
-              class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
               [ngModel]="c.souscripteur"
               (ngModelChange)="cas.majContrat(c.ref, { souscripteur: $event })"
             >
               @for (p of cas.personnes(); track p.ref) {
-                <option [value]="p.ref">{{ p.ref | dvNom }}</option>
+                <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
               }
             </select>
             <button
@@ -137,7 +131,7 @@
                   [checked]="(c.beneficiaires ?? []).includes(p.ref)"
                   (change)="basculerBeneficiaire(c.ref, p.ref, $any($event.target).checked)"
                 />
-                {{ p.ref | dvNom }}
+                {{ p.ref | dvPrenom }}
               </label>
             }
           </div>
@@ -147,13 +141,12 @@
               <input
                 type="text"
                 inputmode="decimal"
-                class="dv-chiffres border-filet w-28 rounded-sm border px-2 py-1 font-corps text-sm"
+                class="dv-chiffres w-28"
                 [value]="prime.montant"
                 (change)="cas.majPrime(c.ref, prime.ref, { montant: $any($event.target).value })"
               />
               <input
                 type="date"
-                class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
                 [value]="prime.date_versement"
                 (change)="
                   cas.majPrime(c.ref, prime.ref, { date_versement: $any($event.target).value })
@@ -163,7 +156,7 @@
                 type="number"
                 min="0"
                 max="120"
-                class="border-filet w-20 rounded-sm border px-2 py-1 font-corps text-sm"
+                class="w-20"
                 [value]="prime.age_souscripteur_au_versement"
                 (change)="
                   cas.majPrime(c.ref, prime.ref, {

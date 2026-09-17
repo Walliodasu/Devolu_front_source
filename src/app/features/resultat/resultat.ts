@@ -22,6 +22,7 @@ import { MentionsLegales } from '../../ui/mentions-legales/mentions-legales';
 import { QuotePartPipe } from '../../ui/quote-part.pipe';
 import { Tableau } from '../../ui/tableau/tableau';
 import { CasStore } from '../cas/cas.store';
+import { DemandeCalcul } from './demande-calcul';
 import { MontantPreuve } from './preuve/montant-preuve';
 
 /**
@@ -68,11 +69,23 @@ export class Resultat {
   private readonly api = inject(DevolutionApi);
   private readonly cas = inject(CasStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly demandeCalcul = inject(DemandeCalcul);
 
   protected readonly depuisApi = depuisApi;
   protected readonly estAveuDIgnorance = estAveuDIgnorance;
 
   private readonly etat = signal<EtatResultat>({ type: 'attente' });
+
+  constructor() {
+    // Un calcul demandé explicitement depuis la fin du parcours de saisie (« Calculer les
+    // droits ») se poursuit ici, sur la route d'arrivée. Ce n'est **pas** un déclenchement à
+    // l'activation de route — la demande se consomme, donc revenir sur cet écran plus tard ne
+    // relance rien (voir `DemandeCalcul`). La règle « jamais de requête que personne n'a
+    // demandée », posée en F4, reste intacte.
+    if (this.demandeCalcul.consommer()) {
+      this.calculer();
+    }
+  }
 
   protected readonly enAttente = computed(() => this.etat().type === 'attente');
   protected readonly enChargement = computed(() => this.etat().type === 'chargement');

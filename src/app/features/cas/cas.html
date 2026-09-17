@@ -1,72 +1,243 @@
-<div class="mx-auto flex max-w-4xl flex-col gap-6 p-6">
-  <h1 class="font-titrage text-encre text-2xl font-medium">Saisie du cas</h1>
+<div class="px-4 py-8 sm:px-6">
+  <header class="dv-lecture mb-8">
+    <h1 class="font-titrage text-encre text-titre font-semibold">Décrire la succession</h1>
+    <p class="text-encre-douce mt-2">
+      Répondez dans l'ordre : qui est décédé, qui lui survit, ce qu'il laisse. Chaque montant du
+      résultat sera rattaché à l'article de loi qui le fonde.
+    </p>
+  </header>
 
-  <dv-carte dvTitre="Identification">
-    <div class="flex flex-wrap items-end gap-4">
-      <dv-champ dvLibelle="Défunt">
-        <select
-          class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
-          [ngModel]="cas.defunt() ?? ''"
-          (ngModelChange)="surChangementDefunt($event)"
-        >
-          <option value="">—</option>
-          @for (p of cas.personnes(); track p.ref) {
-            <option [value]="p.ref">{{ p.ref | dvNom }}</option>
-          }
-        </select>
-      </dv-champ>
-
-      <dv-champ dvLibelle="Date de référence (as_of)">
-        <input
-          type="date"
-          class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
-          [value]="cas.asOf()"
-          (change)="surChangementAsOf($any($event.target).value)"
-        />
-      </dv-champ>
-
-      <dv-champ dvLibelle="Option du conjoint">
-        <select
-          class="border-filet rounded-sm border px-2 py-1 font-corps text-sm"
-          [ngModel]="cas.optionConjoint()"
-          (ngModelChange)="surChangementOptionConjoint($event)"
-        >
-          <option value="sans_objet">Sans objet</option>
-          <option value="quart_pp">1/4 en pleine propriété</option>
-          <option value="usufruit_total">Usufruit total</option>
-          <option value="non_exercee">Non exercée</option>
-        </select>
-      </dv-champ>
-    </div>
-  </dv-carte>
-
-  <dv-carte dvTitre="Personnes">
-    @for (p of cas.personnes(); track p.ref) {
-      <dv-personne-form [ref]="p.ref" />
-    }
-    <button dvBouton type="button" class="mt-2" (click)="ajouterPersonne()">
-      Ajouter une personne
-    </button>
-  </dv-carte>
-
-  <dv-arbre-familial />
-
-  <dv-lien-form />
-
-  <dv-carte dvTitre="Biens">
-    @for (b of cas.biens(); track b.ref) {
-      <dv-bien-form [ref]="b.ref" />
-    }
+  <div class="mb-8 flex flex-wrap items-end gap-3">
+    <dv-champ
+      dvLibelle="Partir d'un cas d'exemple"
+      dvAide="Neuf cas vérifiés à la main contre le Code civil et le CGI."
+    >
+      <select
+        [value]="exempleChoisi()"
+        (change)="exempleChoisi.set($any($event.target).value)"
+        class="min-w-64"
+      >
+        <option value="">Choisir un exemple…</option>
+        @for (exemple of exemples; track exemple.id) {
+          <option [value]="exemple.id">{{ exemple.libelle }}</option>
+        }
+      </select>
+    </dv-champ>
     <button
       dvBouton
+      dvVariante="secondaire"
       type="button"
-      class="mt-2"
-      [disabled]="cas.personnes().length === 0"
-      (click)="ajouterBien()"
+      [disabled]="!exempleChoisi()"
+      (click)="chargerExemple()"
     >
-      Ajouter un bien
+      Charger
     </button>
-  </dv-carte>
+  </div>
 
-  <dv-transfert-form />
+  <div class="lg:flex lg:items-start lg:gap-8">
+    <div class="flex min-w-0 flex-1 flex-col gap-10">
+      <!-- 1 — La personne décédée -->
+      <dv-section
+        [dvNumero]="1"
+        dvTitre="La personne décédée"
+        dvSousTitre="C'est le point de départ : la succession s'ouvre à son décès, et le droit applicable est celui en vigueur ce jour-là."
+      >
+        <div class="flex flex-wrap items-start gap-4">
+          <dv-champ dvLibelle="Prénom" class="flex-1">
+            <input
+              type="text"
+              class="w-full"
+              placeholder="Par exemple : Paul"
+              [value]="prenomDefunt()"
+              (input)="nommerDefunt($any($event.target).value)"
+            />
+          </dv-champ>
+          <dv-champ
+            dvLibelle="Date du décès"
+            dvAide="Détermine le barème et les abattements applicables."
+          >
+            <input
+              type="date"
+              [value]="cas.asOf()"
+              (change)="cas.definirAsOf($any($event.target).value)"
+            />
+          </dv-champ>
+        </div>
+      </dv-section>
+
+      <!-- 2 — Son conjoint -->
+      <dv-section
+        [dvNumero]="2"
+        dvTitre="Son conjoint"
+        dvSousTitre="Le mariage ouvre des droits dans la succession ; le Pacs, à lui seul, n'en ouvre aucun."
+      >
+        <dv-segment
+          dvLibelle="Au jour du décès, la personne était"
+          [dvOptions]="optionsSituation"
+          [dvValeur]="cas.situationConjugale()"
+          (dvValeurChange)="definirSituation($event)"
+        />
+
+        @if (cas.conjointRef(); as conjointRef) {
+          <div class="mt-6 flex flex-col gap-6">
+            <div class="flex flex-wrap items-start gap-4">
+              <dv-champ dvLibelle="Prénom du conjoint" class="flex-1">
+                <input
+                  type="text"
+                  class="w-full"
+                  placeholder="Par exemple : Claire"
+                  [value]="prenomConjoint()"
+                  (input)="nommerConjoint($any($event.target).value)"
+                />
+              </dv-champ>
+            </div>
+
+            @if (cas.situationConjugale() === 'marie') {
+              <dv-segment
+                dvLibelle="Régime matrimonial"
+                [dvOptions]="optionsRegime"
+                [dvValeur]="cas.regimeMatrimonial()"
+                (dvValeurChange)="definirRegime($event)"
+              />
+            }
+
+            <dv-bascule
+              dvLibelle="Le conjoint a survécu au défunt"
+              [dvActif]="cas.conjointSurvivant()"
+              (dvActifChange)="cas.definirConjointVivant($event)"
+            />
+
+            @if (cas.question757SePose()) {
+              <div class="border-filet bg-parchemin-profond rounded-dv border p-4">
+                <dv-segment
+                  dvLibelle="Le conjoint survivant recueille"
+                  [dvOptions]="options757"
+                  [dvValeur]="cas.optionConjoint() ?? 'non_exercee'"
+                  (dvValeurChange)="definirOption757($event)"
+                />
+                <p class="text-encre-douce dv-lecture text-petit mt-3">
+                  Ce choix n'existe que parce que tous les enfants sont issus des deux époux
+                  (article 757 du Code civil). Tant qu'il n'est pas fait, le résultat présentera les
+                  deux branches plutôt que d'en trancher une à votre place.
+                </p>
+              </div>
+            }
+          </div>
+        }
+      </dv-section>
+
+      <!-- 3 — Ses enfants -->
+      <dv-section
+        [dvNumero]="3"
+        dvTitre="Ses enfants"
+        dvSousTitre="Un enfant décédé avant le défunt n'efface pas sa branche : ses propres enfants viennent à sa place."
+      >
+        @if (cas.enfantsDuFoyer().length === 0) {
+          <dv-vide
+            dvTitre="Aucun enfant pour l'instant"
+            dvAide="S'il n'y en a aucun, passez à la suite : la succession reviendra au conjoint ou aux autres héritiers."
+          >
+            <button dvBouton type="button" (click)="cas.ajouterEnfant()">Ajouter un enfant</button>
+          </dv-vide>
+        } @else {
+          <div class="flex flex-col gap-4">
+            @for (ref of cas.enfantsDuFoyer(); track ref) {
+              <dv-enfant-form [ref]="ref" />
+            }
+            <div>
+              <button dvBouton dvVariante="secondaire" type="button" (click)="cas.ajouterEnfant()">
+                Ajouter un enfant
+              </button>
+            </div>
+          </div>
+        }
+      </dv-section>
+
+      <!-- 4 — Le patrimoine -->
+      <dv-section
+        [dvNumero]="4"
+        dvTitre="Le patrimoine"
+        dvSousTitre="Ce que le défunt laisse. Un bien commun n'entre dans la succession que pour la moitié qui lui revenait."
+      >
+        @if (cas.biens().length === 0) {
+          <dv-vide dvTitre="Aucun bien saisi" dvAide="Sans patrimoine, les droits seront nuls.">
+            <button dvBouton type="button" (click)="ajouterBien()">Ajouter un bien</button>
+          </dv-vide>
+        } @else {
+          <div class="flex flex-col gap-2">
+            @for (bien of cas.biens(); track bien.ref) {
+              <dv-bien-form [ref]="bien.ref" />
+            }
+            <div class="mt-2">
+              <button dvBouton dvVariante="secondaire" type="button" (click)="ajouterBien()">
+                Ajouter un bien
+              </button>
+            </div>
+          </div>
+        }
+      </dv-section>
+
+      <!-- 5 — Ce qui avait déjà été transmis -->
+      <dv-section
+        [dvNumero]="5"
+        dvTitre="Ce qui avait déjà été transmis"
+        dvSousTitre="Donations passées, legs et assurance-vie. La plupart des successions n'en comportent aucun."
+      >
+        <details class="group">
+          <summary
+            class="text-encre hover:text-laiton-fort focus-visible:outline-laiton-fort rounded-dv cursor-pointer py-1 font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Renseigner des donations, legs ou contrats d'assurance-vie
+          </summary>
+          <div class="mt-4">
+            <dv-transfert-form />
+          </div>
+        </details>
+      </dv-section>
+
+      @if (cas.personnesNonRattachees().length > 0) {
+        <dv-carte dvTitre="Personnes sans lien de famille renseigné">
+          <p class="text-encre-douce dv-lecture text-petit mb-3">
+            Ces personnes font partie du cas mais ne sont rattachées ni au défunt ni à son conjoint.
+            Elles pèsent sur le calcul : rattachez-les ou retirez-les.
+          </p>
+          <ul class="flex flex-col gap-2">
+            @for (personne of cas.personnesNonRattachees(); track personne.ref) {
+              <li class="flex items-center justify-between gap-4">
+                <span>{{ personne.ref | dvPrenom }}</span>
+                <button
+                  dvBouton
+                  dvVariante="discret"
+                  type="button"
+                  (click)="cas.retirerDescendance(personne.ref)"
+                >
+                  Retirer
+                </button>
+              </li>
+            }
+          </ul>
+        </dv-carte>
+      }
+
+      <!-- L'action -->
+      <div class="border-filet border-t pt-6">
+        @if (!peutCalculer()) {
+          <p class="text-encre-douce dv-lecture text-petit mb-3">
+            Avant de calculer, il manque encore
+            @for (manque of manques(); track manque; let dernier = $last) {
+              <span>{{ manque }}{{ dernier ? '.' : ', ' }}</span>
+            }
+          </p>
+        }
+        <button dvBouton type="button" [disabled]="!peutCalculer()" (click)="calculer()">
+          Calculer les droits
+        </button>
+      </div>
+    </div>
+
+    <!-- L'arbre, visible pendant la saisie -->
+    <aside class="mt-10 lg:sticky lg:top-28 lg:mt-0 lg:w-80 lg:shrink-0">
+      <dv-arbre-familial />
+    </aside>
+  </div>
 </div>
