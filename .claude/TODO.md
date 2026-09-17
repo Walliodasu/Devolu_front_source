@@ -125,21 +125,21 @@ décrit le parcours actuel ; l'ancien n'existe plus (`lien-form/` et `personne-f
       **primitives structurelles** (`ajouterPersonne`, `ajouterLienEnfant`, `majBien`…), qui collent
       au schéma et servent aux fixtures et aux tests ; et les **gestes du parcours**
       (`ajouterEnfant`, `definirSituationConjugale`, `ajouterDescendant`…), qui parlent famille et
-      composent les primitives. L'écran n'utilise que les seconds : « ajouter un enfant » est *un*
+      composent les primitives. L'écran n'utilise que les seconds : « ajouter un enfant » est _un_
       geste, jamais « créer une personne » puis « créer un lien ».
 - [x] **`option_conjoint` rendu honnête à la source.** L'état porte désormais `null` = « l'utilisateur
       n'a pas répondu », distinct de `'sans_objet'` = « la question ne se pose pas ». Ce qui part à
       l'API quand la question se pose sans réponse est `'non_exercee'` et **jamais** `'sans_objet'` :
-      vérifié dans `r1_devolution.py`, le backend traite `'sans_objet'` *exactement* comme
+      vérifié dans `r1_devolution.py`, le backend traite `'sans_objet'` _exactement_ comme
       `'quart_pp'`, donc l'ancien défaut tranchait une option juridique en silence — ce que
       `CLAUDE.md` interdit. `'non_exercee'` fait au contraire renvoyer les deux branches (décision
       D7). Le remappage de `features/conversation/requeteConversation()` devient inoffensif au lieu
       d'être indispensable : aucun double emploi, les deux traitent le même défaut, ici à la source
       et là en dernier recours.
-- [x] **La question de l'article 757 n'est posée que quand elle existe** : conjoint *marié*
+- [x] **La question de l'article 757 n'est posée que quand elle existe** : conjoint _marié_
       survivant **et** tous les enfants issus des deux époux. Aligné sur
       `r1_devolution.py::_tous_enfants_communs` (à défaut, art. 757 al. 2 : le quart en pleine
-      propriété, sans choix). C'est une règle d'*affichage* — poser ou non la question — jamais un
+      propriété, sans choix). C'est une règle d'_affichage_ — poser ou non la question — jamais un
       calcul : rien côté front ne décide d'une dévolution.
 - [x] **Le bel-enfant est exprimable** (cas de référence 12) : chaque enfant porte « des deux / du
       défunt seulement / du conjoint seulement » dès qu'un conjoint existe. Sans cette distinction
@@ -159,7 +159,20 @@ décrit le parcours actuel ; l'ancien n'existe plus (`lien-form/` et `personne-f
 - [x] **L'arbre est visible pendant la saisie**, en panneau latéral collant sur grand écran, et se
       met à jour à la frappe — au lieu d'une carte vide en bas de page. `arbre.layout.ts` n'a pas
       été touché (deux correctifs de bugs réels y vivent, dont une garde anti-cycle).
-- [x] **« Charger un cas d'exemple »** : les neuf cas de référence, chargés dans le formulaire *et*
+- [x] **Chaque sommet porte ses détails, pas seulement sa position** (retour de Wassim : « le signe
+      de croix a disparu », « chaque détail important d'une personne doit être représenté au
+      niveau de son sommet ») : signe **†** pour toute personne décédée (le défunt comme un parent
+      prédécédé dont la souche hérite par représentation) ; remplissage distinct réservé au seul
+      défunt (`fill-bordeaux-alerte`) pour qu'il reste l'unique repère « alerte » de l'arbre — un
+      parent prédécédé porte † sur un remplissage neutre (`fill-encre-douce`), jamais la couleur du
+      défunt ; anneau (`stroke-laiton-fort`) autour du conjoint ; badge **H** pour le handicap.
+      Chaque détail est doublé d'un `<title>` par sommet (info-bulle native + lecteurs d'écran :
+      « Claire — vivant(e), conjoint du défunt ») et une légende sous le graphe explique les quatre
+      symboles — jamais une couleur seule censée porter un sens que rien d'autre ne confirme.
+      8 tests (`arbre-familial.spec.ts`) : défunt vs parent prédécédé (la distinction qui compte,
+      vérifiée explicitement dans les deux sens), badge handicap présent/absent, anneau du conjoint
+      présent/absent, contenu du `<title>`, légende. 201 tests au total (193 → 201).
+- [x] **« Charger un cas d'exemple »** : les neuf cas de référence, chargés dans le formulaire _et_
       dans l'annuaire, en un clic (`fixtures/exemples.ts`). Ils existaient en fixtures de test
       depuis F3 mais rien ne les appelait. Pour une démonstration c'est le meilleur rapport
       valeur/effort du lot.
@@ -179,7 +192,6 @@ décrit le parcours actuel ; l'ancien n'existe plus (`lien-form/` et `personne-f
       et 142 tests verts sans être vues.
 - [ ] Vérification indépendante de la refonte (sous-agent distinct) pas encore faite — les deux
       tentatives ont été coupées par la limite de session du compte, pas par le travail.
-
 
 ## F4 — Résultat et sous-graphe de preuve (UC-04) ⭐
 

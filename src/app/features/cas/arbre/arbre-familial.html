@@ -9,6 +9,8 @@
       [attr.height]="bornes().hauteur"
       [attr.viewBox]="'0 0 ' + bornes().largeur + ' ' + bornes().hauteur"
       class="font-corps"
+      role="img"
+      aria-label="Arbre familial : liens de filiation et d'union entre les personnes du cas."
     >
       <g [attr.transform]="'translate(' + bornes().decalageX + ', ' + marge + ')'">
         @for (lien of layout().liensFiliation; track lien.source.ref + '-' + lien.cible.ref) {
@@ -34,10 +36,53 @@
         }
         @for (noeud of layout().noeuds; track noeud.ref) {
           <g [attr.transform]="'translate(' + noeud.x + ', ' + noeud.y + ')'">
+            <title>{{ noeud.ref | dvPrenom }} — {{ resumeNoeud(noeud.ref) }}</title>
+
+            @if (estConjoint(noeud.ref)) {
+              <!-- Anneau du conjoint : autour du sommet plutôt qu'un remplissage à part, pour ne
+                   jamais entrer en concurrence avec la couleur qui signale le défunt. -->
+              <circle r="22" class="stroke-laiton-fort" stroke-width="2" fill="none" />
+            }
+
             <circle
               r="18"
-              [class]="estDefunt(noeud.ref) ? 'fill-bordeaux-alerte' : 'fill-laiton-clair'"
+              [class]="
+                estDefunt(noeud.ref)
+                  ? 'fill-bordeaux-alerte'
+                  : estDecede(noeud.ref)
+                    ? 'fill-encre-douce'
+                    : 'fill-laiton-clair'
+              "
             />
+
+            @if (estDecede(noeud.ref)) {
+              <!-- Le signe † (convention généalogique standard) marque toute personne décédée,
+                   défunt compris — jamais seulement la couleur du sommet, qui à elle seule ne
+                   distingue pas « décédé(e) » de « simplement pas le défunt ». -->
+              <text
+                x="12"
+                y="-11"
+                text-anchor="middle"
+                class="fill-bordeaux-alerte"
+                style="font-size: 15px; font-weight: 700"
+              >
+                †
+              </text>
+            }
+
+            @if (estHandicape(noeud.ref)) {
+              <circle cx="13" cy="13" r="7" class="fill-laiton-fort" />
+              <text
+                x="13"
+                y="16"
+                text-anchor="middle"
+                class="fill-surface"
+                style="font-size: 8px; font-weight: 700"
+              >
+                H
+              </text>
+            }
+
             <text text-anchor="middle" y="34" class="fill-encre font-corps" style="font-size: 11px">
               {{ noeud.ref | dvPrenom }}
             </text>
@@ -45,5 +90,34 @@
         }
       </g>
     </svg>
+
+    <dl
+      class="text-encre-douce text-petit border-filet mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3"
+    >
+      <div class="flex items-center gap-1.5">
+        <span class="bg-bordeaux-alerte inline-block h-3 w-3 rounded-full"></span>
+        <dt class="sr-only">Défunt</dt>
+        <dd>Le défunt</dd>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-bordeaux-alerte text-sm font-bold leading-none">†</span>
+        <dt class="sr-only">Décédé(e)</dt>
+        <dd>Décédé(e)</dd>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="border-laiton-fort inline-block h-3 w-3 rounded-full border-2"></span>
+        <dt class="sr-only">Conjoint</dt>
+        <dd>Conjoint du défunt</dd>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span
+          class="bg-laiton-fort text-surface inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[9px] font-bold leading-none"
+        >
+          H
+        </span>
+        <dt class="sr-only">Handicap</dt>
+        <dd>En situation de handicap</dd>
+      </div>
+    </dl>
   }
 </dv-carte>
