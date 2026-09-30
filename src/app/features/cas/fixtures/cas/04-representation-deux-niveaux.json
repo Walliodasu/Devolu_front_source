@@ -130,14 +130,19 @@
         "heritier_ref": "nina",
         "lien_parente": "arrière-petit-enfant (représentation à 2 niveaux)",
         "part_brute": "200000",
-        "abattement_residuel": "100000",
-        "part_taxable": "100000",
-        "droits_dus": "18194.35",
+        "abattement_residuel": "50000",
+        "part_taxable": "150000",
+        "droits_dus": "28194.35",
         "lignes": [
           {
-            "libelle": "Abattement ligne directe (par représentation)",
+            "libelle": "Abattement ligne directe de l'enfant représenté",
             "montant": "100000",
             "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Abattement partagé entre les représentants de Bruno (½ chacun)",
+            "montant": "50000",
+            "article": "CGI art. 779, I, al. 2"
           },
           {
             "libelle": "Tranche 0 – 8 072 € à 5 %",
@@ -155,8 +160,8 @@
             "article": "CGI art. 777, Tableau I"
           },
           {
-            "libelle": "Tranche 15 932 – 100 000 € à 20 %",
-            "montant": "16813.60",
+            "libelle": "Tranche 15 932 – 150 000 € à 20 %",
+            "montant": "26813.60",
             "article": "CGI art. 777, Tableau I"
           }
         ]
@@ -165,14 +170,19 @@
         "heritier_ref": "leo",
         "lien_parente": "arrière-petit-enfant (représentation à 2 niveaux)",
         "part_brute": "200000",
-        "abattement_residuel": "100000",
-        "part_taxable": "100000",
-        "droits_dus": "18194.35",
+        "abattement_residuel": "50000",
+        "part_taxable": "150000",
+        "droits_dus": "28194.35",
         "lignes": [
           {
-            "libelle": "Abattement ligne directe (par représentation)",
+            "libelle": "Abattement ligne directe de l'enfant représenté",
             "montant": "100000",
             "article": "CGI art. 779, I"
+          },
+          {
+            "libelle": "Abattement partagé entre les représentants de Bruno (½ chacun)",
+            "montant": "50000",
+            "article": "CGI art. 779, I, al. 2"
           },
           {
             "libelle": "Tranche 0 – 8 072 € à 5 %",
@@ -190,21 +200,22 @@
             "article": "CGI art. 777, Tableau I"
           },
           {
-            "libelle": "Tranche 15 932 – 100 000 € à 20 %",
-            "montant": "16813.60",
+            "libelle": "Tranche 15 932 – 150 000 € à 20 %",
+            "montant": "26813.60",
             "article": "CGI art. 777, Tableau I"
           }
         ]
       }
     ],
-    "total_droits": "94583.05"
+    "total_droits": "114583.05"
   },
   "sources": [
     "Code civil, art. 734, 751, 752, 753, 913 (vérifiés Légifrance, 2026-09-15)",
     "CGI, art. 777 (Tableau I), 779 (vérifiés Légifrance, 2026-09-15)",
-    "docs/referentiel-articles.md"
+    "docs/referentiel-articles.md",
+    "CGI, art. 779, I, al. 2 ; BOFiP BOI-ENR-DMTG-10-50-20, § 70 (vérifiés 2026-09-30)"
   ],
   "methode_verification": "calcul_manuel",
   "statut": "verifie",
-  "note": null
+  "note": "Corrigé le 2026-09-30 : la version précédente accordait l'abattement de 100 000 € à chaque représentant, alors que l'art. 779, I, al. 2 le divise entre les représentants de la souche (de Bruno) d'après les règles de la dévolution légale. Erreur trouvée en auditant le rendu de l'application, présente à la fois dans le moteur et dans cette référence — voir la feuille de calcul."
 }

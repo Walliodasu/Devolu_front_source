@@ -23,9 +23,7 @@ describe('ArbreFamilial', () => {
   }
 
   function groupeDe(fixture: ReturnType<typeof creer>, ref: string): SVGGElement {
-    const groupes = Array.from(
-      fixture.nativeElement.querySelectorAll('svg > g > g'),
-    ) as SVGGElement[];
+    const groupes = Array.from(fixture.nativeElement.querySelectorAll('svg > g')) as SVGGElement[];
     const groupe = groupes.find((g) => g.querySelector('title')?.textContent?.startsWith(ref));
     if (!groupe) {
       throw new Error(
@@ -52,7 +50,7 @@ describe('ArbreFamilial', () => {
   it('affiche le message d’état vide sans personnes', () => {
     const fixture = creer();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      "Ajoutez des personnes pour voir apparaître l'arbre",
+      "L'arbre se dessine au fur et à mesure",
     );
     expect(fixture.nativeElement.querySelector('svg')).toBeNull();
   });
@@ -75,7 +73,7 @@ describe('ArbreFamilial', () => {
     const fixture = creer();
 
     const groupe = groupeDe(fixture, 'Alice');
-    expect(groupe.querySelector('circle.fill-laiton-clair')).not.toBeNull();
+    expect(groupe.querySelector('circle.fill-parchemin-profond')).not.toBeNull();
     expect(groupe.querySelector('circle.fill-bordeaux-alerte')).toBeNull();
     expect(groupe.querySelector('text.fill-bordeaux-alerte')).toBeNull();
   });
@@ -125,8 +123,12 @@ describe('ArbreFamilial', () => {
     annuaire.nommer(enfant, 'Alice');
     const fixture = creer();
 
-    expect(groupeDe(fixture, 'Claire').querySelector('circle.stroke-laiton-fort')).not.toBeNull();
-    expect(groupeDe(fixture, 'Alice').querySelector('circle.stroke-laiton-fort')).toBeNull();
+    expect(
+      groupeDe(fixture, 'Claire').querySelector('circle[data-role="anneau-conjoint"]'),
+    ).not.toBeNull();
+    expect(
+      groupeDe(fixture, 'Alice').querySelector('circle[data-role="anneau-conjoint"]'),
+    ).toBeNull();
   });
 
   it('le <title> résume les détails en français, pour l’info-bulle et les lecteurs d’écran', () => {
@@ -152,6 +154,8 @@ describe('ArbreFamilial', () => {
     expect(texte).toContain('Le défunt');
     expect(texte).toContain('Décédé(e)');
     expect(texte).toContain('Conjoint du défunt');
-    expect(texte).toContain('En situation de handicap');
+    expect(texte).toContain('Handicap');
+    expect(texte).toContain('Vivant(e)');
+    expect(texte).toContain('Pacs');
   });
 });

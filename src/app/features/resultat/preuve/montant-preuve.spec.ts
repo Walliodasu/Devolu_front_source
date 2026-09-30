@@ -66,7 +66,8 @@ describe('MontantPreuve', () => {
     const texte = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texte).toContain('Abattement ligne directe');
     expect(texte).toContain('Abattement de 100 000 € applicable entre parent et enfant.');
-    expect(texte).toContain('version du 2026-01-01');
+    // Date de version en format français (« 01/01/2026 »), plus l'ISO brut de l'API.
+    expect(texte).toContain('en vigueur au 01/01/2026');
     expect(bouton.getAttribute('aria-expanded')).toBe('true');
 
     // La première ligne a un `url_source` : un vrai lien Légifrance.

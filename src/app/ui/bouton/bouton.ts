@@ -19,7 +19,11 @@ export type VarianteBouton = 'primaire' | 'secondaire' | 'discret';
   // Sélecteur d'attribut camelCase (`dvBouton`, pas `dv-bouton`) : Angular ne replie jamais un
   // attribut HTML kebab-case sur un sélecteur camelCase pour les directives/composants
   // d'attribut — seul le nom écrit dans le sélecteur est reconnu tel quel dans le template.
-  selector: 'button[dvBouton]',
+  //
+  // `a[dvBouton]` aussi : une action qui *navigue* doit rester un lien (clic du milieu, « ouvrir
+  // dans un nouvel onglet », annonce correcte par un lecteur d'écran) tout en ayant l'apparence
+  // d'un bouton — le cas des appels à l'action de la page d'accueil.
+  selector: 'button[dvBouton], a[dvBouton]',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-content />`,
   host: {

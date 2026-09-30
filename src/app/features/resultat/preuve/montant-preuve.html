@@ -1,38 +1,103 @@
-<span class="inline-flex flex-col items-end gap-1 text-right">
-  <button
-    type="button"
-    class="dv-chiffres text-encre inline-flex items-baseline gap-1 underline decoration-dotted underline-offset-4"
-    [attr.aria-expanded]="ouvert()"
-    (click)="basculer()"
-  >
-    @if (dvLibelle(); as libelle) {
-      <span class="sr-only">{{ libelle }} :</span>
-    }
-    <span>{{ dvMontant() | dvMontant }}</span>
-    <span aria-hidden="true" class="text-encre-douce text-xs">{{ ouvert() ? '▲' : '▾' }}</span>
-  </button>
-
-  @if (ouvert()) {
-    <ul
-      class="border-filet bg-parchemin-profond flex w-64 flex-col gap-3 rounded-sm border p-3 text-left text-sm"
-    >
-      @for (ligne of dvLignes(); track ligne.libelle + ligne.article + ligne.montant) {
-        <li class="flex flex-col gap-1">
-          <div class="flex items-start justify-between gap-2">
-            <span>{{ ligne.libelle }}</span>
-            <span class="dv-chiffres text-encre-douce shrink-0 text-xs">
-              {{ ligne.operation }} {{ depuisApi(ligne.montant) | dvMontant }}
-            </span>
-          </div>
-          <p class="text-encre-douce text-xs">{{ ligne.detail }}</p>
-          <div class="flex flex-wrap items-center gap-2">
-            <dv-badge-article [dvArticle]="ligne.article" [dvUrl]="ligne.url_source ?? null" />
-            <span class="text-encre-douce text-xs">version du {{ ligne.article_version }}</span>
-          </div>
-        </li>
-      } @empty {
-        <li class="text-encre-douce">Aucune ligne de calcul disponible pour ce montant.</li>
-      }
-    </ul>
+<button
+  type="button"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="ouvert()"
+  [class]="
+    'dv-chiffres text-encre hover:text-laiton-fort decoration-laiton focus-visible:outline-laiton-fort rounded-dv inline-flex cursor-pointer items-baseline gap-1.5 text-right underline decoration-dotted decoration-1 underline-offset-[5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ' +
+    (dvTaille() === 'grand'
+      ? 'font-titrage text-[2.75rem] leading-none font-semibold decoration-2 underline-offset-8'
+      : 'font-medium')
+  "
+  (click)="basculer()"
+>
+  @if (dvLibelle(); as libelle) {
+    <span class="sr-only">{{ libelle }} :</span>
   }
-</span>
+  <span>{{ dvMontant() | dvMontant }}</span>
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 16 16"
+    [class]="
+      'text-laiton shrink-0 self-center ' + (dvTaille() === 'grand' ? 'h-5 w-5' : 'h-3.5 w-3.5')
+    "
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+  >
+    <circle cx="8" cy="8" r="6.25" />
+    <path d="M8 7.25v4M8 4.9v.2" stroke-linecap="round" />
+  </svg>
+</button>
+
+<!-- Le clic sur le voile est un raccourci souris : au clavier, Échap (géré nativement par
+     <dialog>) et le bouton « Fermer » couvrent le même geste — les deux règles ci-dessous visent
+     un élément cliquable qui serait la *seule* voie d'accès, ce que ce voile n'est pas. -->
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+<dialog
+  #dialogue
+  class="bg-surface text-encre border-filet rounded-dv m-auto max-h-[85vh] w-[min(38rem,calc(100vw-2rem))] border p-0 shadow-2xl backdrop:bg-black/45"
+  [attr.aria-label]="dvLibelle() ?? 'Détail du calcul'"
+  (close)="ouvert.set(false)"
+  (click)="clicSurDialogue($event)"
+>
+  @if (ouvert()) {
+    <div class="flex max-h-[85vh] flex-col">
+      <header class="border-filet flex items-start justify-between gap-4 border-b px-6 pt-5 pb-4">
+        <div class="min-w-0">
+          <p class="text-laiton-fort text-petit font-semibold tracking-[0.12em] uppercase">
+            Comment ce montant est calculé
+          </p>
+          <h2 class="font-titrage text-encre text-sous-section mt-1 font-semibold">
+            {{ dvLibelle() ?? 'Détail du calcul' }}
+          </h2>
+          <p
+            class="font-titrage dv-chiffres text-encre mt-2 text-[2rem] leading-none font-semibold"
+          >
+            {{ dvMontant() | dvMontant }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="text-encre-douce hover:bg-parchemin-profond hover:text-encre focus-visible:outline-laiton-fort rounded-dv -mt-1 -mr-2 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-2"
+          aria-label="Fermer le détail du calcul"
+          (click)="fermer()"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            class="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+          >
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <ol class="overflow-y-auto px-6 py-2">
+        @for (ligne of dvLignes(); track $index) {
+          <li class="border-filet flex flex-col gap-1.5 border-b py-3.5 last:border-b-0">
+            <div class="flex items-baseline justify-between gap-4">
+              <span class="text-encre font-medium">{{ ligne.libelle }}</span>
+              <span class="dv-chiffres text-encre shrink-0">
+                {{ depuisApi(ligne.montant) | dvMontant }}
+              </span>
+            </div>
+            @if (ligne.detail) {
+              <p class="text-encre-douce text-petit">{{ ligne.detail }}</p>
+            }
+            <div class="mt-0.5 flex flex-wrap items-center gap-2">
+              <dv-badge-article [dvArticle]="ligne.article" [dvUrl]="ligne.url_source ?? null" />
+              <span class="text-encre-douce text-petit">
+                en vigueur au {{ dateLisible(ligne.article_version) }}
+              </span>
+            </div>
+          </li>
+        } @empty {
+          <li class="text-encre-douce py-4">Aucune ligne de calcul disponible pour ce montant.</li>
+        }
+      </ol>
+    </div>
+  }
+</dialog>

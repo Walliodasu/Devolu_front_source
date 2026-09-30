@@ -1,67 +1,64 @@
 <a
   href="#contenu"
-  class="bg-surface text-encre border-filet-fort rounded-dv sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-20 focus:border focus:px-4 focus:py-2"
+  class="bg-surface text-encre border-filet-fort rounded-dv sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-30 focus:border focus:px-4 focus:py-2"
 >
   Aller au contenu
 </a>
 
-<div class="bg-surface border-filet sticky top-0 z-10 border-b">
-  <div class="mx-auto flex max-w-4xl flex-col gap-3 px-4 pt-4 sm:px-6">
-    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <a
-        routerLink="/cas"
-        class="font-titrage text-encre text-section leading-none font-semibold tracking-tight"
+<header class="bg-surface/95 border-filet sticky top-0 z-20 border-b backdrop-blur">
+  <div
+    class="mx-auto flex max-w-6xl flex-col gap-1 px-4 pt-3 sm:h-16 sm:flex-row sm:items-stretch sm:justify-between sm:gap-6 sm:px-6 sm:pt-0"
+  >
+    <a
+      routerLink="/"
+      class="focus-visible:outline-laiton-fort rounded-dv flex items-center gap-2.5 self-start focus-visible:outline-2 focus-visible:outline-offset-4 sm:self-center"
+    >
+      <span
+        aria-hidden="true"
+        class="border-laiton-fort text-laiton-fort font-titrage flex h-8 w-8 items-center justify-center rounded-full border text-base font-semibold"
+      >
+        D
+      </span>
+      <span
+        class="font-titrage text-encre text-[1.375rem] leading-none font-semibold tracking-tight"
       >
         Dévolu
-      </a>
-      <p class="text-encre-douce text-petit">Simulateur de transmission patrimoniale</p>
-    </div>
+      </span>
+    </a>
 
-    <nav aria-label="Sections du simulateur" class="-mb-px flex gap-6 overflow-x-auto">
-      <a
-        routerLink="/cas"
-        routerLinkActive="text-encre border-laiton-fort"
-        ariaCurrentWhenActive="page"
-        class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-t-dv -mb-px border-b-2 border-transparent px-0.5 py-2.5 text-petit font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        Saisie du cas
-      </a>
-      <a
-        routerLink="/resultat"
-        routerLinkActive="text-encre border-laiton-fort"
-        ariaCurrentWhenActive="page"
-        class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-t-dv -mb-px border-b-2 border-transparent px-0.5 py-2.5 text-petit font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        Résultat
-      </a>
-      <a
-        routerLink="/conversation"
-        routerLinkActive="text-encre border-laiton-fort"
-        ariaCurrentWhenActive="page"
-        class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-t-dv -mb-px border-b-2 border-transparent px-0.5 py-2.5 text-petit font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        Conversation
-      </a>
-      <a
-        routerLink="/atelier"
-        routerLinkActive="text-encre border-laiton-fort"
-        ariaCurrentWhenActive="page"
-        class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-t-dv -mb-px border-b-2 border-transparent px-0.5 py-2.5 text-petit font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        Atelier
-      </a>
+    <nav aria-label="Navigation principale" class="-mx-1 flex items-stretch overflow-x-auto">
+      @for (lien of liens; track lien.chemin) {
+        <a
+          [routerLink]="lien.chemin"
+          routerLinkActive="actif"
+          ariaCurrentWhenActive="page"
+          class="text-encre-douce hover:text-encre aria-[current=page]:text-encre aria-[current=page]:border-laiton-fort focus-visible:outline-laiton-fort flex items-center border-b-2 border-transparent px-3 py-3 text-petit font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2 focus-visible:outline-2 sm:py-0"
+        >
+          {{ lien.libelle }}
+        </a>
+      }
     </nav>
   </div>
-</div>
+</header>
 
-<main id="contenu" tabindex="-1" class="mx-auto w-full max-w-4xl flex-1">
+<main id="contenu" tabindex="-1" class="flex-1 focus:outline-none">
   <router-outlet />
 </main>
 
-<footer class="border-filet mt-16 border-t">
-  <p class="text-encre-douce dv-lecture mx-auto max-w-4xl px-4 py-6 text-petit sm:px-6">
-    Dévolu produit une simulation informative, calculée par un moteur déterministe et rattachée
-    article par article au droit en vigueur. Ce n'est ni une consultation juridique, ni une
-    déclaration fiscale : seul un notaire engage sa responsabilité sur une succession.
-  </p>
+<footer class="border-filet mt-20 border-t">
+  <div
+    class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-start sm:justify-between sm:px-6"
+  >
+    <p class="text-encre-douce dv-lecture text-petit">
+      Dévolu produit une simulation informative, calculée par un moteur déterministe et rattachée
+      article par article au droit en vigueur. Ce n'est ni une consultation juridique, ni une
+      déclaration fiscale : seul un notaire engage sa responsabilité sur une succession.
+    </p>
+    <a
+      routerLink="/atelier"
+      class="text-encre-douce hover:text-encre focus-visible:outline-laiton-fort rounded-dv shrink-0 text-petit underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      Design system
+    </a>
+  </div>
 </footer>

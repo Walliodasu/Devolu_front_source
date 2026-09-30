@@ -2,8 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
+import { CasStore } from '../cas/cas.store';
+import { EXEMPLES } from '../cas/fixtures/exemples';
 import { REPONSE_CAS_01_SOCLE } from './resultat.fixture';
 import { Resultat } from './resultat';
 
@@ -66,15 +69,22 @@ describe('Aucun montant rendu sans provenance (test structurel, F4)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
     });
     httpMock = TestBed.inject(HttpTestingController);
+    const exemple = EXEMPLES.find((e) => e.id === '01')!;
+    TestBed.inject(CasStore).chargerExemple(exemple.requete(), exemple.prenoms());
     const fixture = TestBed.createComponent(Resultat);
     fixture.detectChanges();
 
-    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+    (
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Calculer les droits'),
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     httpMock.expectOne(`${BASE}/simulation`).flush(REPONSE_CAS_01_SOCLE);
     fixture.detectChanges();

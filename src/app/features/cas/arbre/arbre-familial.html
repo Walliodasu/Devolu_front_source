@@ -1,123 +1,184 @@
-<dv-carte dvTitre="Arbre familial">
-  @if (layout().noeuds.length === 0) {
-    <p class="font-corps text-encre-douce text-sm">
-      Ajoutez des personnes pour voir apparaître l'arbre.
+<dv-carte [dvTitre]="dvTitre()">
+  @if (rendu().sommets.length === 0) {
+    <p class="text-encre-douce text-petit">
+      L'arbre se dessine au fur et à mesure que vous décrivez la famille.
     </p>
   } @else {
     <svg
-      [attr.width]="bornes().largeur"
-      [attr.height]="bornes().hauteur"
-      [attr.viewBox]="'0 0 ' + bornes().largeur + ' ' + bornes().hauteur"
-      class="font-corps"
+      [attr.width]="rendu().largeur"
+      [attr.height]="rendu().hauteur"
+      [attr.viewBox]="'0 0 ' + rendu().largeur + ' ' + rendu().hauteur"
+      class="mx-auto block h-auto max-w-full"
       role="img"
       aria-label="Arbre familial : liens de filiation et d'union entre les personnes du cas."
     >
-      <g [attr.transform]="'translate(' + bornes().decalageX + ', ' + marge + ')'">
-        @for (lien of layout().liensFiliation; track lien.source.ref + '-' + lien.cible.ref) {
-          <line
-            [attr.x1]="lien.source.x"
-            [attr.y1]="lien.source.y + 18"
-            [attr.x2]="lien.cible.x"
-            [attr.y2]="lien.cible.y - 18"
-            class="stroke-laiton"
-            stroke-width="1.5"
-          />
-        }
-        @for (lien of layout().liensConjugaux; track lien.source.ref + '-' + lien.cible.ref) {
-          <line
-            [attr.x1]="lien.source.x"
-            [attr.y1]="lien.source.y"
-            [attr.x2]="lien.cible.x"
-            [attr.y2]="lien.cible.y"
-            class="stroke-encre-douce"
-            stroke-width="1"
-            stroke-dasharray="3,3"
-          />
-        }
-        @for (noeud of layout().noeuds; track noeud.ref) {
-          <g [attr.transform]="'translate(' + noeud.x + ', ' + noeud.y + ')'">
-            <title>{{ noeud.ref | dvPrenom }} — {{ resumeNoeud(noeud.ref) }}</title>
+      @for (f of rendu().filiations; track f.cle) {
+        <path [attr.d]="f.d" class="stroke-laiton" fill="none" stroke-width="1.5" />
+      }
+      @for (u of rendu().unions; track u.cle) {
+        <line
+          [attr.x1]="u.x1"
+          [attr.x2]="u.x2"
+          [attr.y1]="u.y"
+          [attr.y2]="u.y"
+          class="stroke-laiton-fort"
+          stroke-width="2"
+          [attr.stroke-dasharray]="u.pacs ? '4 4' : null"
+        />
+      }
+      @for (s of rendu().sommets; track s.ref) {
+        <g [attr.transform]="'translate(' + s.x + ' ' + s.y + ')'">
+          <title>{{ s.ref | dvPrenom }} — {{ resume(s) }}</title>
 
-            @if (estConjoint(noeud.ref)) {
-              <!-- Anneau du conjoint : autour du sommet plutôt qu'un remplissage à part, pour ne
-                   jamais entrer en concurrence avec la couleur qui signale le défunt. -->
-              <circle r="22" class="stroke-laiton-fort" stroke-width="2" fill="none" />
-            }
-
+          @if (s.conjoint) {
             <circle
-              r="18"
-              [class]="
-                estDefunt(noeud.ref)
-                  ? 'fill-bordeaux-alerte'
-                  : estDecede(noeud.ref)
-                    ? 'fill-encre-douce'
-                    : 'fill-laiton-clair'
-              "
+              [attr.r]="r + 5"
+              data-role="anneau-conjoint"
+              class="stroke-laiton-fort"
+              fill="none"
+              stroke-width="1.5"
             />
+          }
+          <circle
+            [attr.r]="r"
+            [class]="
+              s.role === 'defunt'
+                ? 'fill-bordeaux-alerte'
+                : s.role === 'decede'
+                  ? 'fill-encre-douce'
+                  : 'fill-parchemin-profond stroke-laiton-fort'
+            "
+            [attr.stroke-width]="s.role === 'vivant' ? 2 : null"
+          />
+          <text
+            text-anchor="middle"
+            dominant-baseline="central"
+            [class]="s.role === 'vivant' ? 'fill-encre' : 'fill-surface'"
+            style="font: 600 15px var(--font-titrage)"
+          >
+            {{ initiale(s.ref) }}
+          </text>
 
-            @if (estDecede(noeud.ref)) {
-              <!-- Le signe † (convention généalogique standard) marque toute personne décédée,
-                   défunt compris — jamais seulement la couleur du sommet, qui à elle seule ne
-                   distingue pas « décédé(e) » de « simplement pas le défunt ». -->
+          @if (s.role !== 'vivant') {
+            <!-- † : convention généalogique pour « décédé(e) », défunt compris. -->
+            <g [attr.transform]="'translate(' + r * 0.74 + ' ' + -r * 0.74 + ')'">
+              <circle r="8.5" class="fill-surface stroke-bordeaux-alerte" stroke-width="1.25" />
               <text
-                x="12"
-                y="-11"
                 text-anchor="middle"
+                dominant-baseline="central"
                 class="fill-bordeaux-alerte"
-                style="font-size: 15px; font-weight: 700"
+                style="font: 700 11px var(--font-corps)"
               >
                 †
               </text>
-            }
-
-            @if (estHandicape(noeud.ref)) {
-              <circle cx="13" cy="13" r="7" class="fill-laiton-fort" />
+            </g>
+          }
+          @if (s.handicap) {
+            <g [attr.transform]="'translate(' + r * 0.74 + ' ' + r * 0.74 + ')'">
+              <circle r="8.5" class="fill-laiton-fort stroke-surface" stroke-width="1.5" />
               <text
-                x="13"
-                y="16"
                 text-anchor="middle"
+                dominant-baseline="central"
                 class="fill-surface"
-                style="font-size: 8px; font-weight: 700"
+                style="font: 700 9px var(--font-corps)"
               >
                 H
               </text>
-            }
+            </g>
+          }
 
-            <text text-anchor="middle" y="34" class="fill-encre font-corps" style="font-size: 11px">
-              {{ noeud.ref | dvPrenom }}
+          <!-- Le halo (trait de la couleur du fond, peint sous le texte) masque tout trait qui
+               passerait derrière l'étiquette. -->
+          <text
+            [attr.y]="r + 17"
+            text-anchor="middle"
+            class="fill-encre stroke-surface"
+            style="
+              font: 600 12.5px var(--font-corps);
+              paint-order: stroke;
+              stroke-width: 5px;
+              stroke-linejoin: round;
+            "
+          >
+            {{ s.ref | dvPrenom }}
+          </text>
+          @if (s.annotation) {
+            <text
+              [attr.y]="r + 33"
+              text-anchor="middle"
+              class="fill-laiton-fort stroke-surface"
+              style="
+                font: 600 11.5px var(--font-corps);
+                font-variant-numeric: tabular-nums;
+                paint-order: stroke;
+                stroke-width: 5px;
+                stroke-linejoin: round;
+              "
+            >
+              {{ s.annotation }}
             </text>
-          </g>
-        }
-      </g>
+          }
+        </g>
+      }
     </svg>
 
-    <dl
-      class="text-encre-douce text-petit border-filet mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3"
+    <ul
+      class="text-encre-douce border-filet mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-petit"
+      aria-label="Légende de l'arbre"
     >
-      <div class="flex items-center gap-1.5">
-        <span class="bg-bordeaux-alerte inline-block h-3 w-3 rounded-full"></span>
-        <dt class="sr-only">Défunt</dt>
-        <dd>Le défunt</dd>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="text-bordeaux-alerte text-sm font-bold leading-none">†</span>
-        <dt class="sr-only">Décédé(e)</dt>
-        <dd>Décédé(e)</dd>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <span class="border-laiton-fort inline-block h-3 w-3 rounded-full border-2"></span>
-        <dt class="sr-only">Conjoint</dt>
-        <dd>Conjoint du défunt</dd>
-      </div>
-      <div class="flex items-center gap-1.5">
+      <li class="flex items-center gap-1.5">
         <span
-          class="bg-laiton-fort text-surface inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[9px] font-bold leading-none"
+          aria-hidden="true"
+          class="bg-bordeaux-alerte inline-block h-3.5 w-3.5 rounded-full"
+        ></span>
+        Le défunt
+      </li>
+      <li class="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          class="border-bordeaux-alerte text-bordeaux-alerte inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border text-[9px] leading-none font-bold"
+        >
+          †
+        </span>
+        Décédé(e)
+      </li>
+      <li class="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          class="bg-parchemin-profond border-laiton-fort inline-block h-3.5 w-3.5 rounded-full border-2"
+        ></span>
+        Vivant(e)
+      </li>
+      <li class="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          class="border-laiton-fort inline-block h-3.5 w-3.5 rounded-full border outline outline-1 outline-offset-1 outline-[var(--color-laiton-fort)]"
+        ></span>
+        Conjoint du défunt
+      </li>
+      <li class="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          class="bg-laiton-fort text-surface inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] leading-none font-bold"
         >
           H
         </span>
-        <dt class="sr-only">Handicap</dt>
-        <dd>En situation de handicap</dd>
-      </div>
-    </dl>
+        Handicap
+      </li>
+      <li class="flex items-center gap-1.5">
+        <svg aria-hidden="true" width="18" height="6" class="shrink-0">
+          <line
+            x1="0"
+            x2="18"
+            y1="3"
+            y2="3"
+            class="stroke-laiton-fort"
+            stroke-width="2"
+            stroke-dasharray="4 3"
+          />
+        </svg>
+        Pacs
+      </li>
+    </ul>
   }
 </dv-carte>

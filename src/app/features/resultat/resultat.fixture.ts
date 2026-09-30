@@ -25,7 +25,10 @@ export const REPONSE_CAS_01_SOCLE: SimulationResponse = {
     defunt: 'paul',
     variantes: [
       {
-        libelle: 'Conjoint survivant : un quart en pleine propriété (C. civ. art. 757)',
+        // Ce que renvoie réellement l'API : un code, que l'écran traduit (`presentation.ts`). Une
+        // version antérieure de cette fixture portait un libellé déjà rédigé, ce qui masquait la
+        // fuite du code « quart_pp » à l'écran (constatée sur la première capture réelle).
+        libelle: 'quart_pp',
         reserve: '1/2',
         quotite_disponible: '1/2',
         heritiers: [
@@ -73,7 +76,7 @@ export const REPONSE_CAS_01_SOCLE: SimulationResponse = {
         {
           libelle: 'Moitié du bien commun revenant à la succession',
           montant: '500000',
-          operation: '÷2',
+          operation: 'constat',
           article: 'C. civ. art. 1401',
           article_version: '2026-01-01',
           detail: 'Bien commun de 1 000 000 € : la succession ne comprend que la part de Paul.',
@@ -99,7 +102,7 @@ export const REPONSE_CAS_01_SOCLE: SimulationResponse = {
           {
             libelle: 'Exonération totale du conjoint survivant',
             montant: '0',
-            operation: '=',
+            operation: 'exoneration',
             article: 'CGI art. 796-0 bis',
             article_version: '2026-01-01',
             detail: 'Le conjoint survivant est totalement exonéré de droits de succession.',
@@ -118,7 +121,7 @@ export const REPONSE_CAS_01_SOCLE: SimulationResponse = {
           {
             libelle: 'Abattement ligne directe',
             montant: '100000',
-            operation: '-',
+            operation: 'abattement',
             article: 'CGI art. 779, I',
             article_version: '2026-01-01',
             detail: 'Abattement de 100 000 € applicable entre parent et enfant.',
@@ -127,7 +130,7 @@ export const REPONSE_CAS_01_SOCLE: SimulationResponse = {
           {
             libelle: 'Barème progressif (tranches art. 777)',
             montant: '15694.35',
-            operation: '+',
+            operation: 'tranche',
             article: 'CGI art. 777, Tableau I',
             article_version: '2026-01-01',
             detail: 'Somme des quatre tranches du barème appliquées à 87 500 €.',
@@ -146,7 +149,7 @@ export const REPONSE_CAS_01_SOCLE: SimulationResponse = {
           {
             libelle: 'Abattement ligne directe',
             montant: '100000',
-            operation: '-',
+            operation: 'abattement',
             article: 'CGI art. 779, I',
             article_version: '2026-01-01',
             detail: 'Abattement de 100 000 € applicable entre parent et enfant.',
@@ -155,7 +158,7 @@ export const REPONSE_CAS_01_SOCLE: SimulationResponse = {
           {
             libelle: 'Barème progressif (tranches art. 777)',
             montant: '15694.35',
-            operation: '+',
+            operation: 'tranche',
             article: 'CGI art. 777, Tableau I',
             article_version: '2026-01-01',
             detail: 'Somme des quatre tranches du barème appliquées à 87 500 €.',

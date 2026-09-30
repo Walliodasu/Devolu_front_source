@@ -2,8 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
+import { CasStore } from '../cas/cas.store';
+import { EXEMPLES } from '../cas/fixtures/exemples';
 import { REPONSE_CAS_01_SOCLE } from './resultat.fixture';
 import { Resultat } from './resultat';
 
@@ -23,15 +26,21 @@ describe('Résultat — pas de double-soumission de calculer()', () => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
     });
     const httpMock = TestBed.inject(HttpTestingController);
+    // Un cas prêt à calculer : l'écran propose alors « Calculer les droits ».
+    const exemple = EXEMPLES.find((e) => e.id === '01')!;
+    TestBed.inject(CasStore).chargerExemple(exemple.requete(), exemple.prenoms());
     const fixture = TestBed.createComponent(Resultat);
     fixture.detectChanges();
 
-    const bouton = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    const bouton = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.includes('Calculer les droits')) as HTMLButtonElement;
     // Deux clics synchrones, sans détection de changements entre les deux : le pire cas plausible
     // d'un double-clic utilisateur avant que le [disabled] ne soit committé au DOM réel.
     bouton.click();

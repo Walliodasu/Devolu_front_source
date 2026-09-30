@@ -78,7 +78,8 @@ describe('Conversation', () => {
       fixture.detectChanges();
 
       expect(el.textContent).toContain("Quel est l'âge du conjoint ?");
-      expect(el.textContent).toContain('CGI-669');
+      // Le code du référentiel (« CGI-669 ») s'affiche en toutes lettres (`ui/article.ts`).
+      expect(el.textContent).toContain('CGI art. 669');
 
       const champ = el.querySelector('input[type="text"]') as HTMLInputElement;
       champ.value = '72 ans';

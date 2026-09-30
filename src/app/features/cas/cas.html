@@ -1,53 +1,58 @@
-<div class="px-4 py-8 sm:px-6">
-  <header class="dv-lecture mb-8">
-    <h1 class="font-titrage text-encre text-titre font-semibold">Décrire la succession</h1>
-    <p class="text-encre-douce mt-2">
-      Répondez dans l'ordre : qui est décédé, qui lui survit, ce qu'il laisse. Chaque montant du
-      résultat sera rattaché à l'article de loi qui le fonde.
-    </p>
+<div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+  <header class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+    <div class="dv-lecture">
+      <h1 class="font-titrage text-encre text-titre font-semibold tracking-tight">
+        Décrire la succession
+      </h1>
+      <p class="text-encre-douce mt-3">
+        Répondez dans l'ordre : qui est décédé, qui lui survit, ce qu'il laisse. Chaque montant du
+        résultat sera rattaché à l'article de loi qui le fonde.
+      </p>
+    </div>
+
+    <div
+      class="bg-surface border-filet rounded-dv flex flex-wrap items-end gap-3 border p-4 lg:shrink-0"
+    >
+      <dv-champ dvLibelle="Pas de cas sous la main ?">
+        <select
+          [value]="exempleChoisi()"
+          (change)="exempleChoisi.set($any($event.target).value)"
+          class="min-w-64"
+          aria-label="Choisir un cas d'exemple"
+        >
+          <option value="">Choisir un cas d'exemple…</option>
+          @for (exemple of exemples; track exemple.id) {
+            <option [value]="exemple.id">{{ exemple.libelle }}</option>
+          }
+        </select>
+      </dv-champ>
+      <button
+        dvBouton
+        dvVariante="secondaire"
+        type="button"
+        [disabled]="!exempleChoisi()"
+        (click)="chargerExemple()"
+      >
+        Charger
+      </button>
+    </div>
   </header>
 
-  <div class="mb-8 flex flex-wrap items-end gap-3">
-    <dv-champ
-      dvLibelle="Partir d'un cas d'exemple"
-      dvAide="Neuf cas vérifiés à la main contre le Code civil et le CGI."
-    >
-      <select
-        [value]="exempleChoisi()"
-        (change)="exempleChoisi.set($any($event.target).value)"
-        class="min-w-64"
-      >
-        <option value="">Choisir un exemple…</option>
-        @for (exemple of exemples; track exemple.id) {
-          <option [value]="exemple.id">{{ exemple.libelle }}</option>
-        }
-      </select>
-    </dv-champ>
-    <button
-      dvBouton
-      dvVariante="secondaire"
-      type="button"
-      [disabled]="!exempleChoisi()"
-      (click)="chargerExemple()"
-    >
-      Charger
-    </button>
-  </div>
-
-  <div class="lg:flex lg:items-start lg:gap-8">
-    <div class="flex min-w-0 flex-1 flex-col gap-10">
+  <div class="mt-12 lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-12">
+    <div class="flex min-w-0 flex-col gap-12">
       <!-- 1 — La personne décédée -->
       <dv-section
         [dvNumero]="1"
         dvTitre="La personne décédée"
         dvSousTitre="C'est le point de départ : la succession s'ouvre à son décès, et le droit applicable est celui en vigueur ce jour-là."
       >
-        <div class="flex flex-wrap items-start gap-4">
-          <dv-champ dvLibelle="Prénom" class="flex-1">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <dv-champ dvLibelle="Prénom">
             <input
               type="text"
               class="w-full"
               placeholder="Par exemple : Paul"
+              autocomplete="off"
               [value]="prenomDefunt()"
               (input)="nommerDefunt($any($event.target).value)"
             />
@@ -58,6 +63,7 @@
           >
             <input
               type="date"
+              class="w-full"
               [value]="cas.asOf()"
               (change)="cas.definirAsOf($any($event.target).value)"
             />
@@ -236,7 +242,7 @@
     </div>
 
     <!-- L'arbre, visible pendant la saisie -->
-    <aside class="mt-10 lg:sticky lg:top-28 lg:mt-0 lg:w-80 lg:shrink-0">
+    <aside class="mt-12 lg:sticky lg:top-24 lg:mt-0">
       <dv-arbre-familial />
     </aside>
   </div>
