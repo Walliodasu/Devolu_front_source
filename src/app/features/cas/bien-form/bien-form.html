@@ -1,74 +1,87 @@
 @if (bien(); as b) {
-  <div class="border-filet flex flex-col gap-2 border-b py-3 last:border-b-0">
+  <div class="border-filet rounded-dv border p-4">
     <div class="flex flex-wrap items-end gap-4">
-      <dv-champ dvLibelle="Propriétaire">
-        <select [ngModel]="b.proprietaire" (ngModelChange)="surChangementProprietaire($event)">
-          @for (p of cas.personnes(); track p.ref) {
-            <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
-          }
-        </select>
+      <dv-champ dvLibelle="Valeur en pleine propriété" class="min-w-0 flex-1">
+        <div class="relative">
+          <input
+            type="text"
+            inputmode="decimal"
+            class="dv-chiffres w-full pr-8"
+            placeholder="Par exemple : 350 000"
+            autocomplete="off"
+            [value]="grouperMilliers(b.valeur_pleine_propriete)"
+            (change)="surChangementValeur($any($event.target).value)"
+          />
+          <span
+            aria-hidden="true"
+            class="text-encre-douce pointer-events-none absolute inset-y-0 right-3 flex items-center"
+            >€</span
+          >
+        </div>
       </dv-champ>
 
-      <dv-champ dvLibelle="Valeur en pleine propriété (€)">
-        <input
-          type="text"
-          inputmode="decimal"
-          class="dv-chiffres w-32"
-          [value]="b.valeur_pleine_propriete"
-          (change)="surChangementValeur($any($event.target).value)"
-        />
-      </dv-champ>
-
-      <dv-champ dvLibelle="Nature">
-        <select [ngModel]="b.propre_ou_commun" (ngModelChange)="surChangementNature($event)">
-          <option value="propre">Propre</option>
-          <option value="commun">Commun</option>
-        </select>
-      </dv-champ>
-
-      <label class="font-corps text-encre-douce flex items-center gap-1 text-sm">
-        <input
-          type="checkbox"
-          [checked]="aUnDemembrement()"
-          (change)="activerDemembrement($any($event.target).checked)"
-        />
-        Démembré
-      </label>
-
-      <button dvBouton dvVariante="secondaire" type="button" (click)="retirer()">Retirer</button>
-    </div>
-
-    @if (b.demembrement; as d) {
-      <div
-        class="border-filet bg-parchemin-profond flex flex-wrap items-end gap-4 rounded-sm border p-3"
-      >
-        <dv-champ dvLibelle="Rôle du défunt">
-          <select [ngModel]="d.role_defunt" (ngModelChange)="surChangementRoleDefunt($event)">
-            <option value="usufruitier">Usufruitier</option>
-            <option value="nu_proprietaire">Nu-propriétaire</option>
-            <option value="pleine_propriete">Pleine propriété</option>
-          </select>
-        </dv-champ>
-
-        <dv-champ dvLibelle="Tiers (usufruitier ou nu-propriétaire)">
-          <select [ngModel]="d.tiers_ref ?? ''" (ngModelChange)="surChangementTiers($event)">
-            <option value="">—</option>
+      @if (cas.personnes().length > 1) {
+        <dv-champ dvLibelle="Appartient à">
+          <select [ngModel]="b.proprietaire" (ngModelChange)="surChangementProprietaire($event)">
             @for (p of cas.personnes(); track p.ref) {
               <option [value]="p.ref">{{ p.ref | dvPrenom }}</option>
             }
           </select>
         </dv-champ>
+      }
 
-        <dv-champ dvLibelle="Âge de l'usufruitier">
-          <input
-            type="number"
-            min="0"
-            max="120"
-            class="w-20"
-            [value]="d.age_usufruitier ?? ''"
-            (change)="surChangementAgeUsufruitier($any($event.target).value)"
-          />
-        </dv-champ>
+      <button dvBouton dvVariante="discret" type="button" (click)="retirer()">Retirer</button>
+    </div>
+
+    @if (cas.situationConjugale() === 'marie') {
+      <div class="mt-4">
+        <dv-segment
+          dvLibelle="Nature du bien"
+          [dvOptions]="optionsNature"
+          [dvValeur]="b.propre_ou_commun"
+          (dvValeurChange)="surChangementNature($event)"
+        />
+      </div>
+    }
+
+    <div class="mt-4">
+      <dv-bascule
+        dvLibelle="Propriété démembrée"
+        dvAide="L'usufruit et la nue-propriété du bien appartiennent à deux personnes différentes."
+        [dvActif]="aUnDemembrement()"
+        (dvActifChange)="activerDemembrement($event)"
+      />
+    </div>
+
+    @if (b.demembrement; as d) {
+      <div class="border-filet bg-parchemin-profond rounded-dv mt-4 flex flex-col gap-4 border p-4">
+        <dv-segment
+          dvLibelle="Au décès"
+          [dvOptions]="optionsRole"
+          [dvValeur]="d.role_defunt"
+          (dvValeurChange)="surChangementRoleDefunt($event)"
+        />
+
+        @if (d.role_defunt === 'nu_proprietaire') {
+          <dv-champ
+            dvLibelle="Âge de l'usufruitier au décès"
+            dvAide="La nue-propriété se valorise selon cet âge (CGI art. 669)."
+          >
+            <input
+              type="number"
+              min="0"
+              max="120"
+              class="w-24"
+              [value]="d.age_usufruitier ?? ''"
+              (change)="surChangementAgeUsufruitier($any($event.target).value)"
+            />
+          </dv-champ>
+        } @else if (d.role_defunt === 'usufruitier') {
+          <p class="text-encre-douce dv-lecture text-petit">
+            L'usufruit s'éteint au décès : le bien n'entre pas dans la succession, le
+            nu-propriétaire en recouvre la pleine propriété sans droits à payer.
+          </p>
+        }
       </div>
     }
   </div>

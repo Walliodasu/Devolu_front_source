@@ -49,9 +49,7 @@
             "age_souscripteur_au_versement": 75
           }
         ],
-        "beneficiaires": [
-          "alice"
-        ]
+        "beneficiaires": ["alice"]
       }
     ],
     "option_conjoint": "sans_objet"
