@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { TYPE_SERVICE_INDISPONIBLE, TYPE_SESSION_INTROUVABLE } from '../../core/api/probleme.types';
+import { AnnuaireStore } from '../../core/annuaire/annuaire.store';
+import { CasStore } from '../cas/cas.store';
 import { Conversation } from './conversation';
 
 /** Construit une `Response` SSE minimale — même principe que `conversation-api.spec.ts`, gardé
@@ -46,10 +48,29 @@ describe('Conversation', () => {
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection(), provideRouter([])],
     });
+    // Un cas minimal mais complet — sans quoi « Démarrer » reste désactivé (voir `manquesDuCas`) —
+    // qui laisse l'option du conjoint à sa valeur initiale, sur laquelle porte un test plus bas.
+    sessionStorage.clear();
+    const cas = TestBed.inject(CasStore);
+    cas.assurerDefunt();
+    TestBed.inject(AnnuaireStore).nommer(cas.defunt()!, 'Paul');
+    cas.definirAsOf('2026-09-15');
+    cas.ajouterEnfant();
     const fixture = TestBed.createComponent(Conversation);
     fixture.detectChanges();
     return fixture;
   }
+
+  it('un cas incomplet ne permet pas de démarrer, et dit ce qui manque', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    const fixture = creerComposant();
+    TestBed.inject(CasStore).definirAsOf('');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect((el.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+    expect(el.textContent).toContain('la date du décès');
+  });
 
   it('affiche le bouton de démarrage et n’appelle pas fetch avant le clic', () => {
     const mockFetch = vi.fn();

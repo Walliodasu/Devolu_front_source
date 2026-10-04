@@ -645,6 +645,8 @@ export interface components {
             avertissements: string[];
             /** Droits Total */
             droits_total: string;
+            /** Liquidation Complete */
+            liquidation_complete: boolean;
         };
         /**
          * SimulationRequest

@@ -11,10 +11,11 @@ import { Segment } from '../../ui/segment/segment';
 import { Vide } from '../../ui/vide/vide';
 import { DemandeCalcul } from '../resultat/demande-calcul';
 import { ArbreFamilial } from './arbre/arbre-familial';
-import { BienForm, interpreterMontant } from './bien-form/bien-form';
+import { BienForm } from './bien-form/bien-form';
 import { CasStore } from './cas.store';
 import { OptionConjoint, RegimeMatrimonial, SituationConjugale } from './cas.types';
 import { EnfantForm } from './enfant-form/enfant-form';
+import { manquesDuCas } from './manques';
 import { EXEMPLES } from './fixtures/exemples';
 import { PrenomPipe } from './prenom.pipe';
 import { TransfertForm } from './transfert-form/transfert-form';
@@ -102,36 +103,7 @@ export class Cas {
    * Ce qui empêche encore de calculer, en français et au pluriel près. Un bouton grisé sans
    * explication est une impasse : l'utilisateur voit qu'il ne peut pas avancer, jamais pourquoi.
    */
-  protected readonly manques = computed(() => {
-    const manques: string[] = [];
-    if (!this.prenomDefunt().trim()) {
-      manques.push('le prénom de la personne décédée');
-    }
-    if (!this.cas.asOf()) {
-      manques.push('la date du décès');
-    }
-    const aConjoint = this.cas.conjointRef() !== null;
-    if (!aConjoint && this.cas.enfantsDuFoyer().length === 0) {
-      manques.push('au moins un héritier (un conjoint ou un enfant)');
-    }
-    if (
-      this.cas.optionConjoint() === 'usufruit_total' &&
-      this.cas.question757SePose() &&
-      !this.cas.conjoint()?.date_naissance
-    ) {
-      manques.push("la date de naissance du conjoint, qui fixe la valeur de l'usufruit");
-    }
-    const naissance = this.cas.conjoint()?.date_naissance;
-    if (naissance && this.cas.asOf() && naissance > this.cas.asOf()) {
-      manques.push('une date de naissance du conjoint antérieure au décès');
-    }
-    if (
-      this.cas.biens().some((b) => interpreterMontant(String(b.valeur_pleine_propriete)) === null)
-    ) {
-      manques.push('une valeur valide pour chaque bien (en euros, par exemple 350 000)');
-    }
-    return manques;
-  });
+  protected readonly manques = computed(() => manquesDuCas(this.cas, this.prenomDefunt()));
 
   protected readonly peutCalculer = computed(() => this.manques().length === 0);
 

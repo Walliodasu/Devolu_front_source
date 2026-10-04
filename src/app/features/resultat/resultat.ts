@@ -67,6 +67,16 @@ interface CanalVue {
   readonly exonere: boolean;
 }
 
+/** Le nom, en français, des champs que la validation du backend peut refuser. */
+const CHAMPS_LISIBLES: Readonly<Record<string, string>> = {
+  valeur_pleine_propriete: "la valeur d'un bien",
+  age_usufruitier: "l'âge de l'usufruitier",
+  montant: 'un montant de donation, de legs ou de prime',
+  age_souscripteur_au_versement: "l'âge du souscripteur au versement d'une prime",
+  date_naissance: 'une date de naissance',
+  as_of: 'la date du décès',
+};
+
 /** Un bénéficiaire, tous canaux réunis — sans jamais additionner leurs montants côté navigateur :
  * un montant reste une chaîne exacte de l'API (`domain/montant.ts`), chaque canal garde le sien. */
 interface BeneficiaireVue {
@@ -316,12 +326,19 @@ export class Resultat {
   protected messageValidation(probleme: ProblemeDetail): string | null {
     const erreurs = probleme['erreurs'];
     if (!Array.isArray(erreurs) || erreurs.length === 0) return null;
-    const premiere: unknown = erreurs[0];
-    const message =
-      typeof premiere === 'object' && premiere !== null && 'msg' in premiere
-        ? String((premiere as { msg: unknown }).msg)
-        : null;
-    return message === null ? null : this.phrase(message.replace(/^Value error, /, ''));
+    const premiere = erreurs[0] as { type?: unknown; loc?: unknown; msg?: unknown };
+    const type = String(premiere.type ?? '');
+    // Les validateurs du backend écrivent déjà en français (« la date de naissance de 'claire'
+    // est postérieure à la date du décès ») ; les messages génériques de pydantic, en anglais et
+    // sans nom de champ, sont remplacés par une phrase qui dit quel champ corriger.
+    if (type === 'value_error' && premiere.msg !== undefined) {
+      return this.phrase(String(premiere.msg).replace(/^Value error, /, ''));
+    }
+    const loc = Array.isArray(premiere.loc) ? premiere.loc : [];
+    const champ = CHAMPS_LISIBLES[String(loc[loc.length - 1] ?? '')] ?? 'une donnée du cas';
+    if (type.startsWith('greater_than')) return this.phrase(`${champ} ne peut pas être négatif`);
+    if (type.startsWith('less_than')) return this.phrase(`${champ} dépasse la valeur admise`);
+    return this.phrase(`${champ} n'est pas valide`);
   }
 
   protected prenomOuDefaut(ref: string): string {

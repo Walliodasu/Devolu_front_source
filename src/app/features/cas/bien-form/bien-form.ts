@@ -37,7 +37,10 @@ export function grouperMilliers(valeur: string | number): string {
  * silence — la saisie reste affichée telle quelle, avec un message, et bloque le calcul. */
 export function interpreterMontant(saisie: string): string | null {
   const brut = saisie.replace(ESPACES, '').replace(/€$/, '');
-  const sansPointsDeMilliers = /^\d{1,3}(\.\d{3})+$/.test(brut) ? brut.replace(/\./g, '') : brut;
+  // « 1.000.000 » et « 1.000,50 » : points de milliers, virgule décimale (écriture française).
+  const sansPointsDeMilliers = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(brut)
+    ? brut.replace(/\./g, '')
+    : brut;
   const decimal = sansPointsDeMilliers.replace(',', '.');
   return /^\d+(\.\d{1,2})?$/.test(decimal) ? decimal : null;
 }
@@ -81,10 +84,14 @@ export class BienForm {
     this.cas.majBien(this.ref(), { proprietaire });
   }
 
-  protected surChangementValeur(valeur: string): void {
+  protected surChangementValeur(champ: HTMLInputElement): void {
+    const valeur = champ.value;
     this.cas.majBien(this.ref(), {
       valeur_pleine_propriete: interpreterMontant(valeur) ?? valeur.trim(),
     });
+    // Réécrit le champ même si la valeur stockée n'a pas changé (« 1.000.000 » saisi sur un bien
+    // qui valait déjà 1000000) : `[value]` n'est réappliqué que sur un changement de signal.
+    champ.value = this.valeurAffichee();
   }
 
   protected surChangementNature(nature: string): void {

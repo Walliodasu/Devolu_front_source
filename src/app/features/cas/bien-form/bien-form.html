@@ -14,7 +14,8 @@
             placeholder="Par exemple : 350 000"
             autocomplete="off"
             [value]="valeurAffichee()"
-            (change)="surChangementValeur($any($event.target).value)"
+            [attr.aria-invalid]="erreurValeur() !== null"
+            (change)="surChangementValeur($any($event.target))"
           />
           <span
             aria-hidden="true"
@@ -38,7 +39,9 @@
         dvBouton
         dvVariante="discret"
         type="button"
-        [attr.aria-label]="'Retirer ce bien de ' + valeurAffichee() + ' €'"
+        [attr.aria-label]="
+          erreurValeur() ? 'Retirer ce bien' : 'Retirer ce bien de ' + valeurAffichee() + ' €'
+        "
         (click)="retirer()"
       >
         Retirer

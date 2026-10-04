@@ -38,6 +38,7 @@ import { Champ } from '../../ui/champ/champ';
 import { Vide } from '../../ui/vide/vide';
 import { ArbreFamilial } from '../cas/arbre/arbre-familial';
 import { CasStore } from '../cas/cas.store';
+import { manquesDuCas } from '../cas/manques';
 import { MontantPreuve } from '../resultat/preuve/montant-preuve';
 
 /** Un tour de fil déjà clos : la question posée par l'agent et la réponse que l'utilisateur y a
@@ -181,6 +182,18 @@ export class Conversation {
     const e = this.etat();
     return e.type === 'echec' ? e : null;
   });
+
+  /** Ce qui empêche de démarrer : une donnée du cas fausse ou absente que la conversation ne
+   * demandera pas d'elle-même (voir `manquesDuCas`). */
+  protected readonly manques = computed(() =>
+    manquesDuCas(this.cas, this.prenomDefunt() ?? '', true),
+  );
+
+  /** Un résultat dont la succession n'a pas pu être liquidée : son total ne couvre que les legs
+   * et l'assurance-vie, et il est intitulé comme tel. */
+  protected readonly resultatPartiel = computed(
+    () => this.resultat()?.liquidation_complete === false,
+  );
 
   /** Une erreur de flux est un « aveu d'ignorance » (situation non couverte, fait manquant) —
    * présentée comme telle — ou une vraie panne (quota du LLM, erreur interne), jamais déguisée

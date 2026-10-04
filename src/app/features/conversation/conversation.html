@@ -29,8 +29,18 @@
               d'exemple depuis l'écran de saisie.
             </p>
           }
+          @if (manques().length > 0) {
+            <p class="text-encre-douce dv-lecture mt-3 text-petit">
+              Avant de démarrer, il manque encore
+              @for (manque of manques(); track manque; let dernier = $last) {
+                <span>{{ manque }}{{ dernier ? '.' : ', ' }}</span>
+              }
+            </p>
+          }
           <div class="mt-5 flex flex-wrap gap-3">
-            <button dvBouton type="button" (click)="demarrer()">Démarrer la conversation</button>
+            <button dvBouton type="button" [disabled]="manques().length > 0" (click)="demarrer()">
+              Démarrer la conversation
+            </button>
             <a dvBouton dvVariante="secondaire" routerLink="/cas">
               {{ prenomDefunt() ? 'Modifier le cas' : 'Décrire le cas' }}
             </a>
@@ -136,7 +146,12 @@
             aria-labelledby="titre-total-conversation"
           >
             <p id="titre-total-conversation" class="text-encre-douce">
-              Droits de succession à payer, au total
+              @if (resultatPartiel()) {
+                Droits sur les legs et l'assurance-vie seulement — la succession elle-même n'a pas
+                pu être chiffrée
+              } @else {
+                Droits de succession à payer, au total
+              }
             </p>
             <div class="mt-3">
               <dv-montant-preuve

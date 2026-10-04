@@ -15,6 +15,7 @@ describe('saisie de la valeur d’un bien', () => {
     expect(interpreterMontant(`1${FINE}250${FINE}000,50`)).toBe('1250000.50');
     expect(interpreterMontant('1.000.000')).toBe('1000000');
     expect(interpreterMontant('12,5')).toBe('12.5');
+    expect(interpreterMontant('1.000,50')).toBe('1000.50');
     expect(interpreterMontant(`12${String.fromCharCode(0xa0)}000`)).toBe('12000');
   });
 

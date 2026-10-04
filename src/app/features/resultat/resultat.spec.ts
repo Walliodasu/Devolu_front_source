@@ -188,6 +188,8 @@ describe('Resultat', () => {
         detail: 'Le corps de la requête ne respecte pas le schéma attendu.',
         erreurs: [
           {
+            type: 'value_error',
+            loc: ['body'],
             msg: "Value error, la date de naissance de 'claire' est postérieure à la date du décès",
           },
         ],
@@ -197,6 +199,30 @@ describe('Resultat', () => {
     const texte = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texte).toContain('Une donnée du cas est à corriger');
     expect(texte).toContain('La date de naissance de Claire est postérieure à la date du décès');
+  });
+
+  it('un refus générique de pydantic nomme le champ en français', () => {
+    const fixture = creer();
+    calculer(
+      fixture,
+      {
+        type: 'https://devolu.app/erreurs/requete-invalide',
+        title: 'Requête invalide',
+        status: 422,
+        detail: 'Le corps de la requête ne respecte pas le schéma attendu.',
+        erreurs: [
+          {
+            type: 'less_than_equal',
+            loc: ['body', 'biens', 0, 'demembrement', 'age_usufruitier'],
+            msg: 'Input should be less than or equal to 130',
+          },
+        ],
+      },
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
+    const texte = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texte).toContain("L'âge de l'usufruitier dépasse la valeur admise");
+    expect(texte).not.toContain('Input should be');
   });
 
   it('un ProblemeDetail « aveu d’ignorance » est une explication, jamais une panne', () => {
