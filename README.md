@@ -60,7 +60,7 @@ npm start               # http://localhost:4200
 ```bash
 npm run lint
 npm run format:check
-npm test                # 212 tests (Vitest)
+npm test                # 221 tests (Vitest)
 npm run build
 npm run api:types:check # échoue si le contrat OpenAPI du backend a changé sans régénération
 ```
