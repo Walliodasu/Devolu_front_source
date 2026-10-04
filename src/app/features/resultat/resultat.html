@@ -70,7 +70,9 @@
           <p class="text-encre font-medium">{{ e.probleme.title }}</p>
           <p class="text-encre-douce dv-lecture mt-1">
             {{
-              e.probleme.detail ?? "Cette configuration n'est pas encore couverte par le moteur."
+              phrase(
+                e.probleme.detail ?? "Cette configuration n'est pas encore couverte par le moteur."
+              )
             }}
           </p>
           <p class="text-encre-douce dv-lecture mt-4 text-petit">
@@ -103,7 +105,7 @@
         </svg>
         <div>
           <p class="text-encre font-semibold">À savoir avant de lire ce résultat</p>
-          <p class="text-encre-douce dv-lecture mt-1">{{ avertissement }}</p>
+          <p class="text-encre-douce dv-lecture mt-1">{{ phrase(avertissement) }}</p>
         </div>
       </div>
     }

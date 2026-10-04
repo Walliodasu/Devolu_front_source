@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { AnnuaireStore } from '../../core/annuaire/annuaire.store';
+import { nommerDansTexte } from '../../core/annuaire/nommer-dans-texte';
 import { DevolutionApi, SimulationResponse } from '../../core/api/devolu-api';
 import {
   estAveuDIgnorance,
@@ -288,6 +289,13 @@ export class Resultat {
   protected calculerBranche(option: 'quart_pp' | 'usufruit_total'): void {
     this.cas.definirOptionConjoint(option);
     this.calculer();
+  }
+
+  /** Un message du moteur (avertissement, aveu d'ignorance) en phrase lisible : prénoms à la
+   * place des `ref` (D5), majuscule initiale — le backend écrit ses messages en minuscule. */
+  protected phrase(texte: string): string {
+    const nomme = nommerDansTexte(texte, this.annuaire.prenoms());
+    return nomme.charAt(0).toUpperCase() + nomme.slice(1);
   }
 
   protected prenomOuDefaut(ref: string): string {

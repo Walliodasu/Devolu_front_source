@@ -79,13 +79,13 @@
         @for (ligne of dvLignes(); track $index) {
           <li class="border-filet flex flex-col gap-1.5 border-b py-3.5 last:border-b-0">
             <div class="flex items-baseline justify-between gap-4">
-              <span class="text-encre font-medium">{{ ligne.libelle }}</span>
+              <span class="text-encre font-medium">{{ lisible(ligne.libelle) }}</span>
               <span class="dv-chiffres text-encre shrink-0">
                 {{ depuisApi(ligne.montant) | dvMontant }}
               </span>
             </div>
             @if (ligne.detail) {
-              <p class="text-encre-douce text-petit">{{ ligne.detail }}</p>
+              <p class="text-encre-douce text-petit">{{ lisible(ligne.detail) }}</p>
             }
             <div class="mt-0.5 flex flex-wrap items-center gap-2">
               <dv-badge-article [dvArticle]="ligne.article" [dvUrl]="ligne.url_source ?? null" />

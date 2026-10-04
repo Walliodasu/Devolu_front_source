@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  inject,
   input,
   signal,
   viewChild,
 } from '@angular/core';
 
+import { AnnuaireStore } from '../../../core/annuaire/annuaire.store';
+import { nommerDansTexte } from '../../../core/annuaire/nommer-dans-texte';
 import { depuisApi, Montant } from '../../../domain/montant';
 import { BadgeArticle } from '../../../ui/badge-article/badge-article';
 import { MontantPipe } from '../../../ui/montant.pipe';
@@ -44,6 +47,8 @@ export class MontantPreuve {
   /** `grand` pour le chiffre-clé d'un écran (le total des droits), `normal` partout ailleurs. */
   readonly dvTaille = input<TailleMontant>('normal');
 
+  private readonly annuaire = inject(AnnuaireStore);
+
   protected readonly ouvert = signal(false);
   protected readonly depuisApi = depuisApi;
 
@@ -72,6 +77,11 @@ export class MontantPreuve {
     if (evenement.target === this.dialogue()?.nativeElement) {
       this.fermer();
     }
+  }
+
+  /** Un texte du backend, ses `ref` remplacées par les prénoms de l'annuaire (D5). */
+  protected lisible(texte: string): string {
+    return nommerDansTexte(texte, this.annuaire.prenoms());
   }
 
   /** Date ISO de l'API (`2026-09-15`) → « 15/09/2026 ». */
