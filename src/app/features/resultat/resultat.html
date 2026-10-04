@@ -131,158 +131,192 @@
       </div>
     }
 
-    <!-- Le chiffre qui compte -->
-    <section
-      class="bg-surface border-filet rounded-dv mt-10 grid gap-8 border p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-end"
-      aria-labelledby="titre-total"
-    >
-      <div>
-        <p id="titre-total" class="text-encre-douce">Droits de succession à payer, au total</p>
-        <div class="mt-3">
-          <dv-montant-preuve
-            dvTaille="grand"
-            [dvMontant]="depuisApi(reponse.fiscalite.total)"
-            [dvLignes]="preuveTotal()"
-            dvLibelle="Total des droits de succession"
-          />
-        </div>
-        <p class="text-encre-douce mt-4 text-petit">
-          Cliquez sur n'importe quel montant pour voir son calcul et les articles qui le fondent.
-        </p>
+    <!-- Liquidation impossible (fait manquant, configuration non couverte) : le backend renvoie
+         un total à zéro qui n'est pas un résultat. Ne jamais l'afficher comme tel. -->
+    @if (reponse.liquidation === null && reponse.fiscalite.par_heritier.length === 0) {
+      <div class="mt-10">
+        <dv-vide
+          dvTitre="Le calcul des droits n'a pas pu aller jusqu'au bout"
+          dvAide="Il manque une information pour chiffrer la succession, ou la situation n'est pas encore couverte : l'avertissement ci-dessus dit laquelle. Aucun montant n'est affiché plutôt qu'un montant faux."
+        >
+          <a dvBouton routerLink="/cas">Compléter le cas</a>
+        </dv-vide>
       </div>
-      <dl class="grid grid-cols-2 gap-x-10 gap-y-4 sm:min-w-[22rem]">
-        @if (reponse.liquidation; as liquidation) {
+    } @else {
+      <!-- Le chiffre qui compte -->
+      <section
+        class="bg-surface border-filet rounded-dv mt-10 grid gap-8 border p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-end"
+        aria-labelledby="titre-total"
+      >
+        <div>
+          <p id="titre-total" class="text-encre-douce">
+            @if (reponse.liquidation === null) {
+              Droits sur les legs et l'assurance-vie seulement — la succession elle-même n'a pas pu
+              être chiffrée
+            } @else {
+              Droits de succession à payer, au total
+            }
+          </p>
+          <div class="mt-3">
+            <dv-montant-preuve
+              dvTaille="grand"
+              [dvMontant]="depuisApi(reponse.fiscalite.total)"
+              [dvLignes]="preuveTotal()"
+              dvLibelle="Total des droits de succession"
+            />
+          </div>
+          <p class="text-encre-douce mt-4 text-petit">
+            Cliquez sur n'importe quel montant pour voir son calcul et les articles qui le fondent.
+          </p>
+        </div>
+        <dl class="grid grid-cols-2 gap-x-10 gap-y-4 sm:min-w-[22rem]">
+          @if (reponse.liquidation; as liquidation) {
+            <div>
+              <dt class="text-encre-douce text-petit">Masse successorale</dt>
+              <dd class="mt-1">
+                <dv-montant-preuve
+                  [dvMontant]="depuisApi(liquidation.masse_civile.total)"
+                  [dvLignes]="liquidation.masse_civile.lignes"
+                  dvLibelle="Masse successorale (art. 922)"
+                />
+              </dd>
+            </div>
+          }
           <div>
-            <dt class="text-encre-douce text-petit">Masse successorale</dt>
+            <dt class="text-encre-douce text-petit">Assiette fiscale</dt>
             <dd class="mt-1">
               <dv-montant-preuve
-                [dvMontant]="depuisApi(liquidation.masse_civile.total)"
-                [dvLignes]="liquidation.masse_civile.lignes"
-                dvLibelle="Masse successorale (art. 922)"
+                [dvMontant]="depuisApi(reponse.fiscalite.assiette_fiscale)"
+                [dvLignes]="reponse.fiscalite.lignes"
+                dvLibelle="Assiette fiscale"
               />
             </dd>
           </div>
-        }
-        <div>
-          <dt class="text-encre-douce text-petit">Assiette fiscale</dt>
-          <dd class="mt-1">
-            <dv-montant-preuve
-              [dvMontant]="depuisApi(reponse.fiscalite.assiette_fiscale)"
-              [dvLignes]="reponse.fiscalite.lignes"
-              dvLibelle="Assiette fiscale"
-            />
-          </dd>
-        </div>
-        <div>
-          <dt class="text-encre-douce text-petit">Bénéficiaires</dt>
-          <dd class="text-encre mt-1 font-medium">{{ beneficiaires().length }}</dd>
-        </div>
-        <div>
-          <dt class="text-encre-douce text-petit">Droit applicable</dt>
-          <dd class="text-encre mt-1 font-medium">au {{ dateDeces() }}</dd>
-        </div>
-      </dl>
-    </section>
+          <div>
+            <dt class="text-encre-douce text-petit">Bénéficiaires</dt>
+            <dd class="text-encre mt-1 font-medium">{{ beneficiaires().length }}</dd>
+          </div>
+          <div>
+            <dt class="text-encre-douce text-petit">Droit applicable</dt>
+            <dd class="text-encre mt-1 font-medium">au {{ dateDeces() }}</dd>
+          </div>
+        </dl>
+      </section>
 
-    <!-- Qui hérite de quoi -->
-    <section class="mt-14 lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-12">
-      <div>
-        <h2 class="font-titrage text-encre text-section font-semibold">Qui hérite de quoi</h2>
-        <div class="mt-6 flex flex-col gap-4">
-          @for (b of beneficiaires(); track b.ref) {
-            <article class="bg-surface border-filet rounded-dv border p-5">
-              <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <div>
-                  <h3 class="font-titrage text-encre text-sous-section font-semibold">
-                    {{ prenomOuDefaut(b.ref) }}
-                  </h3>
-                  <p class="text-encre-douce text-petit">{{ b.role }}</p>
-                </div>
-                @if (b.quotePart) {
-                  <p class="text-encre text-right">
-                    <span class="font-titrage dv-chiffres text-[1.375rem] font-semibold">{{
-                      b.quotePart | dvQuotePart
-                    }}</span>
-                    <span class="text-encre-douce text-petit"> {{ b.demembrement }}</span>
-                  </p>
-                }
-              </header>
-
-              @for (c of b.canaux; track $index) {
-                <div class="border-filet mt-4 border-t pt-4">
-                  @if (b.canaux.length > 1 || c.libelle !== 'Succession') {
-                    <p class="text-laiton-fort mb-2 text-petit font-semibold">{{ c.libelle }}</p>
-                  }
-                  <dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-                    <div>
-                      <dt class="text-encre-douce text-petit">Reçoit</dt>
-                      <dd class="mt-0.5">
-                        <dv-montant-preuve
-                          [dvMontant]="depuisApi(c.droits.part_brute)"
-                          [dvLignes]="c.droits.lignes"
-                          [dvLibelle]="'Part reçue — ' + prenomOuDefaut(b.ref)"
-                        />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt class="text-encre-douce text-petit">Abattement</dt>
-                      <dd class="mt-0.5">
-                        <dv-montant-preuve
-                          [dvMontant]="depuisApi(c.droits.abattement_residuel)"
-                          [dvLignes]="c.droits.lignes"
-                          [dvLibelle]="'Abattement — ' + prenomOuDefaut(b.ref)"
-                        />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt class="text-encre-douce text-petit">Part taxable</dt>
-                      <dd class="mt-0.5">
-                        <dv-montant-preuve
-                          [dvMontant]="depuisApi(c.droits.part_taxable)"
-                          [dvLignes]="c.droits.lignes"
-                          [dvLibelle]="'Part taxable — ' + prenomOuDefaut(b.ref)"
-                        />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt class="text-encre text-petit font-semibold">Droits à payer</dt>
-                      <dd class="mt-0.5">
-                        <dv-montant-preuve
-                          [dvMontant]="depuisApi(c.droits.droits_dus)"
-                          [dvLignes]="c.droits.lignes"
-                          [dvLibelle]="'Droits dus — ' + prenomOuDefaut(b.ref)"
-                        />
-                      </dd>
-                    </div>
-                  </dl>
-                  @if (c.exonere) {
-                    <p
-                      class="text-vert-valide mt-3 flex items-center gap-1.5 text-petit font-medium"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 16 16"
-                        class="h-4 w-4"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.75"
-                      >
-                        <path d="m3.5 8.5 3 3 6-7" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                      Exonéré(e) de droits de succession
+      <!-- Qui hérite de quoi -->
+      <section class="mt-14 lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-12">
+        <div>
+          <h2 class="font-titrage text-encre text-section font-semibold">Qui hérite de quoi</h2>
+          <div class="mt-6 flex flex-col gap-4">
+            @for (b of beneficiaires(); track b.ref) {
+              <article class="bg-surface border-filet rounded-dv border p-5">
+                <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <div>
+                    <h3 class="font-titrage text-encre text-sous-section font-semibold">
+                      {{ prenomOuDefaut(b.ref) }}
+                    </h3>
+                    <p class="text-encre-douce text-petit">{{ b.role }}</p>
+                  </div>
+                  @if (b.quotePart) {
+                    <p class="text-encre text-right">
+                      <span class="font-titrage dv-chiffres text-[1.375rem] font-semibold">{{
+                        b.quotePart | dvQuotePart
+                      }}</span>
+                      <span class="text-encre-douce text-petit"> {{ b.demembrement }}</span>
                     </p>
                   }
-                </div>
-              }
-            </article>
-          }
-        </div>
-      </div>
+                </header>
 
-      <aside class="mt-10 lg:sticky lg:top-24 lg:mt-12">
-        <dv-arbre-familial dvTitre="La famille" [dvAnnotations]="annotationsArbre()" />
-      </aside>
-    </section>
+                @if (b.usufruitier && b.canaux.length === 0) {
+                  <p
+                    class="border-filet text-vert-valide mt-4 border-t pt-4 text-petit font-medium"
+                  >
+                    Usufruit de toute la succession, exonéré de droits pour le conjoint survivant
+                    (CGI art. 796-0 bis). Sa valeur réduit d'autant la part taxable des enfants.
+                  </p>
+                }
+                @for (c of b.canaux; track $index) {
+                  <div class="border-filet mt-4 border-t pt-4">
+                    @if (b.canaux.length > 1 || c.libelle !== 'Succession') {
+                      <p class="text-laiton-fort mb-2 text-petit font-semibold">{{ c.libelle }}</p>
+                    }
+                    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                      <div>
+                        <dt class="text-encre-douce text-petit">
+                          {{ b.nuProprietaire ? 'Reçoit (nue-propriété)' : 'Reçoit' }}
+                        </dt>
+                        <dd class="mt-0.5">
+                          <dv-montant-preuve
+                            [dvMontant]="depuisApi(c.droits.part_brute)"
+                            [dvLignes]="c.droits.lignes"
+                            [dvLibelle]="'Part reçue — ' + prenomOuDefaut(b.ref)"
+                          />
+                        </dd>
+                      </div>
+                      <div>
+                        <dt class="text-encre-douce text-petit">Abattement</dt>
+                        <dd class="mt-0.5">
+                          <dv-montant-preuve
+                            [dvMontant]="depuisApi(c.droits.abattement_residuel)"
+                            [dvLignes]="c.droits.lignes"
+                            [dvLibelle]="'Abattement — ' + prenomOuDefaut(b.ref)"
+                          />
+                        </dd>
+                      </div>
+                      <div>
+                        <dt class="text-encre-douce text-petit">Part taxable</dt>
+                        <dd class="mt-0.5">
+                          <dv-montant-preuve
+                            [dvMontant]="depuisApi(c.droits.part_taxable)"
+                            [dvLignes]="c.droits.lignes"
+                            [dvLibelle]="'Part taxable — ' + prenomOuDefaut(b.ref)"
+                          />
+                        </dd>
+                      </div>
+                      <div>
+                        <dt class="text-encre text-petit font-semibold">Droits à payer</dt>
+                        <dd class="mt-0.5">
+                          <dv-montant-preuve
+                            [dvMontant]="depuisApi(c.droits.droits_dus)"
+                            [dvLignes]="c.droits.lignes"
+                            [dvLibelle]="'Droits dus — ' + prenomOuDefaut(b.ref)"
+                          />
+                        </dd>
+                      </div>
+                    </dl>
+                    @if (c.exonere) {
+                      <p
+                        class="text-vert-valide mt-3 flex items-center gap-1.5 text-petit font-medium"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 16 16"
+                          class="h-4 w-4"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.75"
+                        >
+                          <path
+                            d="m3.5 8.5 3 3 6-7"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                        </svg>
+                        Exonéré(e) de droits de succession
+                      </p>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        </div>
+
+        <aside class="mt-10 lg:sticky lg:top-24 lg:mt-12">
+          <dv-arbre-familial dvTitre="La famille" [dvAnnotations]="annotationsArbre()" />
+        </aside>
+      </section>
+    }
 
     <!-- Le détail, pour qui veut vérifier -->
     <section class="mt-16">
@@ -384,58 +418,60 @@
           </dv-carte>
         }
 
-        <dv-carte dvTitre="3. Les droits de succession, héritier par héritier">
-          <dv-tableau>
-            <table>
-              <thead>
-                <tr>
-                  <th>Bénéficiaire</th>
-                  <th>Qualité</th>
-                  <th>Part reçue</th>
-                  <th>Abattement</th>
-                  <th>Part taxable</th>
-                  <th>Droits dus</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (droits of reponse.fiscalite.par_heritier; track $index) {
+        @if (reponse.fiscalite.par_heritier.length > 0) {
+          <dv-carte dvTitre="3. Les droits de succession, héritier par héritier">
+            <dv-tableau>
+              <table>
+                <thead>
                   <tr>
-                    <td class="font-medium">{{ prenomOuDefaut(droits.heritier_ref) }}</td>
-                    <td>{{ lienLisible(droits.lien_parente) }}</td>
-                    <td>
-                      <dv-montant-preuve
-                        [dvMontant]="depuisApi(droits.part_brute)"
-                        [dvLignes]="droits.lignes"
-                        dvLibelle="Part brute"
-                      />
-                    </td>
-                    <td>
-                      <dv-montant-preuve
-                        [dvMontant]="depuisApi(droits.abattement_residuel)"
-                        [dvLignes]="droits.lignes"
-                        dvLibelle="Abattement résiduel"
-                      />
-                    </td>
-                    <td>
-                      <dv-montant-preuve
-                        [dvMontant]="depuisApi(droits.part_taxable)"
-                        [dvLignes]="droits.lignes"
-                        dvLibelle="Part taxable"
-                      />
-                    </td>
-                    <td>
-                      <dv-montant-preuve
-                        [dvMontant]="depuisApi(droits.droits_dus)"
-                        [dvLignes]="droits.lignes"
-                        dvLibelle="Droits dus"
-                      />
-                    </td>
+                    <th>Bénéficiaire</th>
+                    <th>Qualité</th>
+                    <th>Part reçue</th>
+                    <th>Abattement</th>
+                    <th>Part taxable</th>
+                    <th>Droits dus</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          </dv-tableau>
-        </dv-carte>
+                </thead>
+                <tbody>
+                  @for (droits of reponse.fiscalite.par_heritier; track $index) {
+                    <tr>
+                      <td class="font-medium">{{ prenomOuDefaut(droits.heritier_ref) }}</td>
+                      <td>{{ lienLisible(droits.lien_parente) }}</td>
+                      <td>
+                        <dv-montant-preuve
+                          [dvMontant]="depuisApi(droits.part_brute)"
+                          [dvLignes]="droits.lignes"
+                          dvLibelle="Part brute"
+                        />
+                      </td>
+                      <td>
+                        <dv-montant-preuve
+                          [dvMontant]="depuisApi(droits.abattement_residuel)"
+                          [dvLignes]="droits.lignes"
+                          dvLibelle="Abattement résiduel"
+                        />
+                      </td>
+                      <td>
+                        <dv-montant-preuve
+                          [dvMontant]="depuisApi(droits.part_taxable)"
+                          [dvLignes]="droits.lignes"
+                          dvLibelle="Part taxable"
+                        />
+                      </td>
+                      <td>
+                        <dv-montant-preuve
+                          [dvMontant]="depuisApi(droits.droits_dus)"
+                          [dvLignes]="droits.lignes"
+                          dvLibelle="Droits dus"
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </dv-tableau>
+          </dv-carte>
+        }
       </div>
     </section>
 

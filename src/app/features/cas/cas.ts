@@ -114,6 +114,13 @@ export class Cas {
     if (!aConjoint && this.cas.enfantsDuFoyer().length === 0) {
       manques.push('au moins un héritier (un conjoint ou un enfant)');
     }
+    if (
+      this.cas.optionConjoint() === 'usufruit_total' &&
+      this.cas.question757SePose() &&
+      !this.cas.conjoint()?.date_naissance
+    ) {
+      manques.push("la date de naissance du conjoint, qui fixe la valeur de l'usufruit");
+    }
     return manques;
   });
 
@@ -139,6 +146,13 @@ export class Cas {
       this.annuaire.nommer(ref, valeur);
     } else {
       this.annuaire.oublier(ref);
+    }
+  }
+
+  protected definirNaissanceConjoint(date: string): void {
+    const ref = this.cas.conjointRef();
+    if (ref !== null) {
+      this.cas.majPersonne(ref, { date_naissance: date || null });
     }
   }
 

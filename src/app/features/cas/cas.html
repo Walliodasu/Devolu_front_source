@@ -96,6 +96,18 @@
                   (input)="nommerConjoint($any($event.target).value)"
                 />
               </dv-champ>
+              @if (cas.situationConjugale() === 'marie') {
+                <dv-champ
+                  dvLibelle="Date de naissance du conjoint"
+                  dvAide="Indispensable si le conjoint choisit l'usufruit : sa valeur dépend de son âge (CGI art. 669)."
+                >
+                  <input
+                    type="date"
+                    [value]="cas.conjoint()?.date_naissance ?? ''"
+                    (change)="definirNaissanceConjoint($any($event.target).value)"
+                  />
+                </dv-champ>
+              }
             </div>
 
             @if (cas.situationConjugale() === 'marie') {

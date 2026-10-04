@@ -74,6 +74,10 @@ interface BeneficiaireVue {
   readonly quotePart: string | null;
   readonly demembrement: string | null;
   readonly fondement: string | null;
+  /** Usufruit de la totalité (art. 757) : aucune part en capital, donc aucun canal fiscal. */
+  readonly usufruitier: boolean;
+  /** Nue-propriété : la part reçue est la valeur de la nue-propriété (CGI art. 669). */
+  readonly nuProprietaire: boolean;
   readonly canaux: readonly CanalVue[];
 }
 
@@ -209,6 +213,8 @@ export class Resultat {
           quotePart: civil?.quote_part ?? null,
           demembrement: civil ? demembrementLisible(civil.demembrement) : null,
           fondement: civil?.fondement_article ?? null,
+          usufruitier: civil?.demembrement === 'usufruit_total',
+          nuProprietaire: civil?.demembrement === 'nue_propriete',
           canaux: utiles.length > 0 ? utiles : canaux,
         };
       });

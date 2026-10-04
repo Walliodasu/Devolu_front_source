@@ -149,6 +149,22 @@ describe('Resultat', () => {
     );
   });
 
+  it('rien de chiffrable (usufruit sans date de naissance) : aucun « 0 € » présenté comme un total', () => {
+    const fixture = creer();
+    const reponseVide: SimulationResponse = {
+      ...REPONSE_CAS_01_SOCLE,
+      liquidation: null,
+      fiscalite: { ...REPONSE_CAS_01_SOCLE.fiscalite, total: '0', par_heritier: [] },
+      avertissement: "le conjoint 'claire' recueille l'usufruit de la totalité : …",
+    };
+    calculer(fixture, reponseVide);
+    const racine = fixture.nativeElement as HTMLElement;
+
+    expect(racine.querySelector('#titre-total')).toBeNull();
+    expect(racine.textContent).toContain("n'a pas pu aller jusqu'au bout");
+    expect(racine.querySelector('[role="alert"]')?.textContent).toContain('usufruit');
+  });
+
   it('un ProblemeDetail « aveu d’ignorance » est une explication, jamais une panne', () => {
     const fixture = creer();
     calculer(
