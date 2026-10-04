@@ -7,9 +7,16 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-import { TYPE_SESSION_INTROUVABLE, estProblemeDetail } from '../../core/api/probleme.types';
+import { AnnuaireStore } from '../../core/annuaire/annuaire.store';
+import { nommerDansTexte } from '../../core/annuaire/nommer-dans-texte';
+import {
+  TYPE_SERVICE_INDISPONIBLE,
+  TYPE_SESSION_INTROUVABLE,
+  estProblemeDetail,
+} from '../../core/api/probleme.types';
 import {
   ConversationApi,
   ConversationRequest,
@@ -23,6 +30,7 @@ import { BadgeArticle } from '../../ui/badge-article/badge-article';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Carte } from '../../ui/carte/carte';
 import { Champ } from '../../ui/champ/champ';
+import { ArbreFamilial } from '../cas/arbre/arbre-familial';
 import { CasStore } from '../cas/cas.store';
 import { MontantPreuve } from '../resultat/preuve/montant-preuve';
 
@@ -51,7 +59,13 @@ type EtatConversation =
   | { readonly type: 'resultat'; readonly resultat: ResultatConversation }
   | { readonly type: 'erreur_flux'; readonly erreur: EvenementErreur }
   | { readonly type: 'session_expiree' }
-  | { readonly type: 'echec'; readonly message: string };
+  | {
+      readonly type: 'echec';
+      readonly message: string;
+      /** Une dépendance d'infrastructure (Redis) ne répond pas : 503, cause connue — le calcul
+       * direct, qui n'en dépend pas, reste proposé en repli. */
+      readonly indisponible: boolean;
+    };
 
 /**
  * Traduit `CasStore.requete()` (un `SimulationRequest`) en `ConversationRequest` — jamais un
@@ -87,11 +101,16 @@ function construireEtatEchec(erreur: unknown): EtatConversation {
     if (erreur.type === TYPE_SESSION_INTROUVABLE) {
       return { type: 'session_expiree' };
     }
-    return { type: 'echec', message: erreur.detail ?? erreur.title };
+    return {
+      type: 'echec',
+      message: erreur.detail ?? erreur.title,
+      indisponible: erreur.type === TYPE_SERVICE_INDISPONIBLE,
+    };
   }
   return {
     type: 'echec',
     message: 'Une erreur inattendue est survenue pendant la conversation. Réessayez plus tard.',
+    indisponible: false,
   };
 }
 
@@ -118,12 +137,13 @@ function construireEtatEchec(erreur: unknown): EtatConversation {
 @Component({
   selector: 'dv-conversation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeArticle, Bouton, Carte, Champ, MontantPreuve],
+  imports: [ArbreFamilial, BadgeArticle, Bouton, Carte, Champ, MontantPreuve, RouterLink],
   templateUrl: './conversation.html',
 })
 export class Conversation {
   private readonly api = inject(ConversationApi);
   private readonly cas = inject(CasStore);
+  private readonly annuaire = inject(AnnuaireStore);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly depuisApi = depuisApi;
@@ -153,8 +173,21 @@ export class Conversation {
   protected readonly sessionExpiree = computed(() => this.etat().type === 'session_expiree');
   protected readonly echec = computed(() => {
     const e = this.etat();
-    return e.type === 'echec' ? e.message : null;
+    return e.type === 'echec' ? e : null;
   });
+
+  /** Prénom du défunt du cas de départ, ou `null` si aucun cas n'a encore été décrit. */
+  protected readonly prenomDefunt = computed(() => {
+    const defunt = this.cas.defunt();
+    return defunt === null ? null : (this.annuaire.prenoms()[defunt]?.trim() ?? null) || null;
+  });
+
+  /** Un texte de l'agent (question, rapport, avertissement) : prénoms à la place des `ref` (D5),
+   * majuscule initiale. */
+  protected phrase(texte: string): string {
+    const nomme = nommerDansTexte(texte, this.annuaire.prenoms());
+    return nomme.charAt(0).toUpperCase() + nomme.slice(1);
+  }
   /** Un fil est « terminé » (résultat, erreur de domaine, session expirée ou échec générique) dès
    * qu'un nouveau départ (« Nouvelle conversation ») redevient l'action pertinente à proposer. */
   protected readonly termine = computed(() => {

@@ -21,6 +21,7 @@ export const TYPE_CONFIGURATION_NON_GEREE = 'https://devolu.app/erreurs/configur
 export const TYPE_FAIT_MANQUANT = 'https://devolu.app/erreurs/fait-manquant';
 export const TYPE_REQUETE_INVALIDE = 'https://devolu.app/erreurs/requete-invalide';
 export const TYPE_SESSION_INTROUVABLE = 'https://devolu.app/erreurs/session-introuvable';
+export const TYPE_SERVICE_INDISPONIBLE = 'https://devolu.app/erreurs/service-indisponible';
 
 /**
  * `true` si `probleme` matérialise la NFR « aveu d'ignorance » — à afficher comme une explication

@@ -1,7 +1,8 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
-import { TYPE_SESSION_INTROUVABLE } from '../../core/api/probleme.types';
+import { TYPE_SERVICE_INDISPONIBLE, TYPE_SESSION_INTROUVABLE } from '../../core/api/probleme.types';
 import { Conversation } from './conversation';
 
 /** Construit une `Response` SSE minimale — même principe que `conversation-api.spec.ts`, gardé
@@ -42,7 +43,9 @@ describe('Conversation', () => {
   });
 
   function creerComposant() {
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), provideRouter([])],
+    });
     const fixture = TestBed.createComponent(Conversation);
     fixture.detectChanges();
     return fixture;
@@ -160,6 +163,31 @@ describe('Conversation', () => {
     expect(el.textContent).toContain('Session expirée');
     expect(el.textContent).toContain('Redémarrer');
     expect(el.textContent).not.toContain('erreur inattendue');
+  });
+
+  it('Redis arrêté (503) : explication du backend affichée, repli vers le calcul direct', async () => {
+    const probleme = {
+      type: TYPE_SERVICE_INDISPONIBLE,
+      title: 'Service momentanément indisponible',
+      status: 503,
+      detail: 'La conversation guidée garde son état dans Redis, qui ne répond pas.',
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(reponseProblemeJson(503, probleme)));
+
+    const fixture = creerComposant();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await laisserProgresser();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('La conversation est momentanément indisponible');
+    expect(el.textContent).toContain('qui ne répond pas');
+    expect(el.textContent).not.toContain('erreur inattendue');
+    const repli = Array.from(el.querySelectorAll('a')).find((a) =>
+      a.textContent?.includes('Calculer sans conversation'),
+    );
+    expect(repli?.getAttribute('href')).toBe('/resultat');
   });
 
   it(
