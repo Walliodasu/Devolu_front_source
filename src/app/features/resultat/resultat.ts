@@ -298,6 +298,18 @@ export class Resultat {
     return nomme.charAt(0).toUpperCase() + nomme.slice(1);
   }
 
+  /** La qualité d'un bénéficiaire dans les tableaux de détail — la même que sur sa fiche
+   * (« Arrière-petit-enfant, par représentation de Bruno »), et non le seul lien fiscal
+   * (« Enfant »), qui contredisait la fiche. Une ligne d'un autre canal (legs, assurance-vie) garde
+   * son propre lien. */
+  protected qualite(ref: string, lienParente: string): string {
+    const civil = this.succes()?.devolution?.variantes[0]?.heritiers.find((h) => h.ref === ref);
+    if (civil && civil.lien_parente === lienParente) {
+      return roleHeritier(civil, (r) => this.prenomOuDefaut(r));
+    }
+    return lienLisible(lienParente);
+  }
+
   protected prenomOuDefaut(ref: string): string {
     return this.prenom(ref) ?? 'Personne sans prénom';
   }

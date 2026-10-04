@@ -350,7 +350,7 @@
                     @for (heritier of variante.heritiers; track heritier.ref) {
                       <tr>
                         <td class="font-medium">{{ prenomOuDefaut(heritier.ref) }}</td>
-                        <td>{{ lienLisible(heritier.lien_parente) }}</td>
+                        <td>{{ qualite(heritier.ref, heritier.lien_parente) }}</td>
                         <td class="dv-chiffres whitespace-nowrap">
                           {{ heritier.quote_part | dvQuotePart }}
                           <span class="text-encre-douce">{{
@@ -438,7 +438,7 @@
                   @for (droits of reponse.fiscalite.par_heritier; track $index) {
                     <tr>
                       <td class="font-medium">{{ prenomOuDefaut(droits.heritier_ref) }}</td>
-                      <td>{{ lienLisible(droits.lien_parente) }}</td>
+                      <td>{{ qualite(droits.heritier_ref, droits.lien_parente) }}</td>
                       <td>
                         <dv-montant-preuve
                           [dvMontant]="depuisApi(droits.part_brute)"
