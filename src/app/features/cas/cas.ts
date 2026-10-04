@@ -11,7 +11,7 @@ import { Segment } from '../../ui/segment/segment';
 import { Vide } from '../../ui/vide/vide';
 import { DemandeCalcul } from '../resultat/demande-calcul';
 import { ArbreFamilial } from './arbre/arbre-familial';
-import { BienForm } from './bien-form/bien-form';
+import { BienForm, interpreterMontant } from './bien-form/bien-form';
 import { CasStore } from './cas.store';
 import { OptionConjoint, RegimeMatrimonial, SituationConjugale } from './cas.types';
 import { EnfantForm } from './enfant-form/enfant-form';
@@ -120,6 +120,15 @@ export class Cas {
       !this.cas.conjoint()?.date_naissance
     ) {
       manques.push("la date de naissance du conjoint, qui fixe la valeur de l'usufruit");
+    }
+    const naissance = this.cas.conjoint()?.date_naissance;
+    if (naissance && this.cas.asOf() && naissance > this.cas.asOf()) {
+      manques.push('une date de naissance du conjoint antérieure au décès');
+    }
+    if (
+      this.cas.biens().some((b) => interpreterMontant(String(b.valeur_pleine_propriete)) === null)
+    ) {
+      manques.push('une valeur valide pour chaque bien (en euros, par exemple 350 000)');
     }
     return manques;
   });

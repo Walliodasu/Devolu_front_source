@@ -2,9 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
+  effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -13,6 +16,8 @@ import { Subscription } from 'rxjs';
 import { AnnuaireStore } from '../../core/annuaire/annuaire.store';
 import { nommerDansTexte } from '../../core/annuaire/nommer-dans-texte';
 import {
+  TYPE_CONFIGURATION_NON_GEREE,
+  TYPE_FAIT_MANQUANT,
   TYPE_SERVICE_INDISPONIBLE,
   TYPE_SESSION_INTROUVABLE,
   estProblemeDetail,
@@ -30,6 +35,7 @@ import { BadgeArticle } from '../../ui/badge-article/badge-article';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Carte } from '../../ui/carte/carte';
 import { Champ } from '../../ui/champ/champ';
+import { Vide } from '../../ui/vide/vide';
 import { ArbreFamilial } from '../cas/arbre/arbre-familial';
 import { CasStore } from '../cas/cas.store';
 import { MontantPreuve } from '../resultat/preuve/montant-preuve';
@@ -137,7 +143,7 @@ function construireEtatEchec(erreur: unknown): EtatConversation {
 @Component({
   selector: 'dv-conversation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ArbreFamilial, BadgeArticle, Bouton, Carte, Champ, MontantPreuve, RouterLink],
+  imports: [ArbreFamilial, BadgeArticle, Bouton, Carte, Champ, MontantPreuve, RouterLink, Vide],
   templateUrl: './conversation.html',
 })
 export class Conversation {
@@ -176,6 +182,34 @@ export class Conversation {
     return e.type === 'echec' ? e : null;
   });
 
+  /** Une erreur de flux est un « aveu d'ignorance » (situation non couverte, fait manquant) —
+   * présentée comme telle — ou une vraie panne (quota du LLM, erreur interne), jamais déguisée
+   * en limite du droit. */
+  protected readonly erreurEstUnAveu = computed(() => {
+    const e = this.erreurFlux();
+    return e !== null && (e.type === TYPE_CONFIGURATION_NON_GEREE || e.type === TYPE_FAIT_MANQUANT);
+  });
+
+  /** Rien de chiffrable dans le résultat (aucun bénéficiaire) : le total à zéro n'est pas un
+   * résultat et ne s'affiche pas comme tel — même règle que l'écran Résultat. */
+  protected readonly resultatIncomplet = computed(() => {
+    const r = this.resultat();
+    return r !== null && r.fiscalite.par_heritier.length === 0;
+  });
+
+  private readonly champReponse = viewChild<ElementRef<HTMLInputElement>>('champReponse');
+
+  constructor() {
+    // Une question arrive : le focus va au champ de réponse, plutôt que de rester sur le bouton
+    // disparu (le navigateur le renvoyait alors sur <body>).
+    effect(() => {
+      const champ = this.champReponse();
+      if (champ && this.questionCourante() && !this.enEnvoi()) {
+        champ.nativeElement.focus();
+      }
+    });
+  }
+
   /** Prénom du défunt du cas de départ, ou `null` si aucun cas n'a encore été décrit. */
   protected readonly prenomDefunt = computed(() => {
     const defunt = this.cas.defunt();
@@ -210,8 +244,7 @@ export class Conversation {
       .subscribe({
         next: (evenement) => this.traiterEvenement(evenement),
         error: (erreur: unknown) => this.etat.set(construireEtatEchec(erreur)),
-        // Pas de `complete` : le dernier événement du flux (`resultat`/`erreur`/`question`) a déjà
-        // posé l'état final — rien à faire de plus ici.
+        complete: () => this.surFinDeFlux(),
       });
   }
 
@@ -241,7 +274,22 @@ export class Conversation {
       .subscribe({
         next: (evenement) => this.traiterEvenement(evenement),
         error: (erreur: unknown) => this.etat.set(construireEtatEchec(erreur)),
+        complete: () => this.surFinDeFlux(),
       });
+  }
+
+  /** Le flux s'est fermé : normalement après un événement final (`question`, `resultat`,
+   * `erreur`), qui a déjà posé l'état. S'il se ferme avant — connexion coupée, serveur arrêté —
+   * l'écran restait sur « Dévolu examine le cas… » indéfiniment. */
+  private surFinDeFlux(): void {
+    const type = this.etat().type;
+    if (type === 'ouverture' || type === 'envoi') {
+      this.etat.set({
+        type: 'echec',
+        message: "La conversation s'est interrompue avant de conclure. Réessayez.",
+        indisponible: false,
+      });
+    }
   }
 
   private traiterEvenement(evenement: EvenementConversation): void {

@@ -86,6 +86,7 @@
               >
                 <dv-champ dvLibelle="Votre réponse" class="min-w-0 flex-1">
                   <input
+                    #champReponse
                     type="text"
                     class="w-full"
                     autocomplete="off"
@@ -122,22 +123,31 @@
           </div>
         }
 
-        <section
-          class="bg-surface border-filet rounded-dv border p-6"
-          aria-labelledby="titre-total-conversation"
-        >
-          <p id="titre-total-conversation" class="text-encre-douce">
-            Droits de succession à payer, au total
-          </p>
-          <div class="mt-3">
-            <dv-montant-preuve
-              dvTaille="grand"
-              [dvMontant]="depuisApi(r.droits_total)"
-              [dvLignes]="r.fiscalite.lignes"
-              dvLibelle="Total des droits dus"
-            />
-          </div>
-        </section>
+        @if (resultatIncomplet()) {
+          <dv-vide
+            dvTitre="Le calcul des droits n'a pas pu aller jusqu'au bout"
+            dvAide="Il manque une information pour chiffrer la succession, ou la situation n'est pas encore couverte : l'avertissement ci-dessus dit laquelle. Aucun montant n'est affiché plutôt qu'un montant faux."
+          >
+            <a dvBouton routerLink="/cas">Compléter le cas</a>
+          </dv-vide>
+        } @else {
+          <section
+            class="bg-surface border-filet rounded-dv border p-6"
+            aria-labelledby="titre-total-conversation"
+          >
+            <p id="titre-total-conversation" class="text-encre-douce">
+              Droits de succession à payer, au total
+            </p>
+            <div class="mt-3">
+              <dv-montant-preuve
+                dvTaille="grand"
+                [dvMontant]="depuisApi(r.droits_total)"
+                [dvLignes]="r.fiscalite.lignes"
+                dvLibelle="Total des droits dus"
+              />
+            </div>
+          </section>
+        }
 
         <dv-carte dvTitre="Le rapport de Dévolu">
           <p class="text-encre dv-lecture whitespace-pre-line">{{ phrase(r.rapport) }}</p>
@@ -154,15 +164,21 @@
       }
 
       @if (erreurFlux(); as e) {
-        <dv-carte dvTitre="L'agent n'a pas pu conclure">
+        <dv-carte dvTitre="L'agent n'a pas pu conclure" role="alert">
           <p class="text-encre font-medium">{{ e.title }}</p>
           @if (e.detail) {
             <p class="text-encre-douce dv-lecture mt-1">{{ phrase(e.detail) }}</p>
           }
-          <p class="text-encre-douce mt-3 text-petit">
-            Ce n'est pas une panne : Dévolu signale les situations juridiques qu'il ne sait pas
-            encore traiter, plutôt que d'en approximer le résultat.
-          </p>
+          @if (erreurEstUnAveu()) {
+            <p class="text-encre-douce mt-3 text-petit">
+              Ce n'est pas une panne : Dévolu signale les situations juridiques qu'il ne sait pas
+              encore traiter, plutôt que d'en approximer le résultat.
+            </p>
+          } @else {
+            <p class="text-encre-douce mt-3 text-petit">
+              Le calcul direct, lui, reste disponible depuis l'écran Résultat.
+            </p>
+          }
           <div class="mt-4">
             <button dvBouton type="button" (click)="demarrer()">Nouvelle conversation</button>
           </div>
@@ -170,7 +186,7 @@
       }
 
       @if (sessionExpiree()) {
-        <dv-carte dvTitre="Session expirée">
+        <dv-carte dvTitre="Session expirée" role="alert">
           <p class="text-encre">
             Cette session a expiré, ou n'a jamais existé (durée de vie : 2 heures). Redémarrez la
             conversation pour reprendre depuis le début.
@@ -188,6 +204,7 @@
               ? 'La conversation est momentanément indisponible'
               : 'La conversation ne peut pas continuer'
           "
+          role="alert"
         >
           <p class="text-encre dv-lecture">{{ e.message }}</p>
           <div class="mt-4 flex flex-wrap gap-3">

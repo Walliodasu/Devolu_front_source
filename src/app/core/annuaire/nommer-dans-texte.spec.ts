@@ -27,4 +27,17 @@ describe('nommerDansTexte', () => {
       'Tranche de 0 à 8 072 € à 5 %',
     );
   });
+
+  it('n’élide pas un « de » qui termine un autre mot', () => {
+    expect(nommerDansTexte('succède alice', prenoms)).toBe('succède Alice');
+  });
+
+  it('ne réécrit jamais un prénom déjà substitué', () => {
+    expect(nommerDansTexte('p1 et p2', { p1: 'p2', p2: 'Zoé' })).toBe('p2 et Zoé');
+  });
+
+  it('élide devant Yves, pas devant Yann ni un h', () => {
+    const autres = { y1: 'Yves', y2: 'Yann', h1: 'Hugo' };
+    expect(nommerDansTexte('de y1, de y2, de h1', autres)).toBe("d'Yves, de Yann, de Hugo");
+  });
 });

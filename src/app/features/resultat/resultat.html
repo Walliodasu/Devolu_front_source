@@ -65,7 +65,7 @@
 
   @if (echec(); as e) {
     <div class="mt-12">
-      <dv-carte dvTitre="Le calcul n'a pas pu aboutir">
+      <dv-carte dvTitre="Le calcul n'a pas pu aboutir" role="alert">
         @if (e.probleme && estAveuDIgnorance(e.probleme)) {
           <p class="text-encre font-medium">{{ e.probleme.title }}</p>
           <p class="text-encre-douce dv-lecture mt-1">
@@ -79,6 +79,12 @@
             Ce n'est pas une panne : Dévolu signale les situations juridiques qu'il ne sait pas
             encore traiter, plutôt que d'en approximer le résultat.
           </p>
+        } @else if (e.probleme && messageValidation(e.probleme); as detail) {
+          <p class="text-encre font-medium">Une donnée du cas est à corriger</p>
+          <p class="text-encre-douce dv-lecture mt-1">{{ detail }}.</p>
+          <div class="mt-4">
+            <a dvBouton dvVariante="secondaire" routerLink="/cas">Corriger le cas</a>
+          </div>
         } @else {
           <p class="text-encre dv-lecture">{{ e.message }}</p>
         }

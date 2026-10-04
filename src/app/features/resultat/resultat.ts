@@ -310,6 +310,20 @@ export class Resultat {
     return lienLisible(lienParente);
   }
 
+  /** Un 422 de validation : le premier message du backend (« la date de naissance de 'claire'
+   * est postérieure à la date du décès »), avec les prénoms, plutôt que « le corps de la requête
+   * ne respecte pas le schéma attendu », qui ne dit pas quoi corriger. */
+  protected messageValidation(probleme: ProblemeDetail): string | null {
+    const erreurs = probleme['erreurs'];
+    if (!Array.isArray(erreurs) || erreurs.length === 0) return null;
+    const premiere: unknown = erreurs[0];
+    const message =
+      typeof premiere === 'object' && premiere !== null && 'msg' in premiere
+        ? String((premiere as { msg: unknown }).msg)
+        : null;
+    return message === null ? null : this.phrase(message.replace(/^Value error, /, ''));
+  }
+
   protected prenomOuDefaut(ref: string): string {
     return this.prenom(ref) ?? 'Personne sans prénom';
   }

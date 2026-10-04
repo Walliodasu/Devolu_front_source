@@ -17,7 +17,7 @@
         <select
           [value]="exempleChoisi()"
           (change)="exempleChoisi.set($any($event.target).value)"
-          class="min-w-64"
+          class="w-full min-w-0 sm:min-w-64"
           aria-label="Choisir un cas d'exemple"
         >
           <option value="">Choisir un cas d'exemple…</option>
@@ -103,6 +103,7 @@
                 >
                   <input
                     type="date"
+                    [max]="cas.asOf()"
                     [value]="cas.conjoint()?.date_naissance ?? ''"
                     (change)="definirNaissanceConjoint($any($event.target).value)"
                   />

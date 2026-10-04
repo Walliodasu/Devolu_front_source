@@ -190,6 +190,48 @@ describe('Conversation', () => {
     expect(repli?.getAttribute('href')).toBe('/resultat');
   });
 
+  it('un flux fermé sans événement final ne laisse jamais un chargement sans fin', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(reponseSse(EVT_SESSION)));
+    const fixture = creerComposant();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await laisserProgresser();
+    fixture.detectChanges();
+
+    expect(el.textContent).not.toContain('examine le cas');
+    expect(el.textContent).toContain("s'est interrompue avant de conclure");
+  });
+
+  it('une panne (erreur interne) n’est jamais présentée comme une limite du droit', async () => {
+    const evtPanne =
+      'event: erreur\ndata: {"type":"about:blank","title":"Erreur interne","detail":"Le service de rédaction ne répond pas."}\n\n';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(reponseSse(EVT_SESSION + evtPanne)));
+    const fixture = creerComposant();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await laisserProgresser();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Erreur interne');
+    expect(el.textContent).not.toContain("n'est pas une panne");
+  });
+
+  it('un résultat sans aucun bénéficiaire chiffré n’affiche pas de total', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(reponseSse(EVT_SESSION + EVT_RESULTAT)));
+    const fixture = creerComposant();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await laisserProgresser();
+    fixture.detectChanges();
+
+    // EVT_RESULTAT porte `par_heritier: []` : rien n'est chiffré par bénéficiaire.
+    expect(el.querySelector('#titre-total-conversation')).toBeNull();
+    expect(el.textContent).toContain("n'a pas pu aller jusqu'au bout");
+  });
+
   it(
     'demarrer() ne transmet jamais "sans_objet" par défaut à l’élicitor : ' +
       'CasStore.requete() vaut "sans_objet" dès l’état initial (cas.store.ts, avant tout choix ' +

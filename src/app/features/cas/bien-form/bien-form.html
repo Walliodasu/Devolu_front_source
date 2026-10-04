@@ -1,7 +1,11 @@
 @if (bien(); as b) {
   <div class="border-filet rounded-dv border p-4">
     <div class="flex flex-wrap items-end gap-4">
-      <dv-champ dvLibelle="Valeur en pleine propriété" class="min-w-0 flex-1">
+      <dv-champ
+        dvLibelle="Valeur en pleine propriété (€)"
+        [dvErreur]="erreurValeur()"
+        class="min-w-0 flex-1"
+      >
         <div class="relative">
           <input
             type="text"
@@ -9,7 +13,7 @@
             class="dv-chiffres w-full pr-8"
             placeholder="Par exemple : 350 000"
             autocomplete="off"
-            [value]="grouperMilliers(b.valeur_pleine_propriete)"
+            [value]="valeurAffichee()"
             (change)="surChangementValeur($any($event.target).value)"
           />
           <span
@@ -30,7 +34,15 @@
         </dv-champ>
       }
 
-      <button dvBouton dvVariante="discret" type="button" (click)="retirer()">Retirer</button>
+      <button
+        dvBouton
+        dvVariante="discret"
+        type="button"
+        [attr.aria-label]="'Retirer ce bien de ' + valeurAffichee() + ' €'"
+        (click)="retirer()"
+      >
+        Retirer
+      </button>
     </div>
 
     @if (cas.situationConjugale() === 'marie') {

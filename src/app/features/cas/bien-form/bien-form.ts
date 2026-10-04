@@ -31,9 +31,15 @@ export function grouperMilliers(valeur: string | number): string {
   return decimales ? `${groupe},${decimales}` : groupe;
 }
 
-/** L'inverse, pour ce que l'utilisateur tape : espaces retirées, virgule décimale en point. */
-export function normaliserSaisie(saisie: string): string {
-  return saisie.replace(ESPACES, '').replace(',', '.');
+/** L'inverse, pour ce que l'utilisateur tape : « 350 000 », « 350 000 € », « 1.000.000 » (points
+ * de milliers), « 12,5 » → la chaîne décimale envoyée à l'API (« 350000 », « 1000000 », « 12.5 »).
+ * `null` pour tout le reste (« abc », « -5000 », « 1.5.2 », vide) : jamais réinterprété en
+ * silence — la saisie reste affichée telle quelle, avec un message, et bloque le calcul. */
+export function interpreterMontant(saisie: string): string | null {
+  const brut = saisie.replace(ESPACES, '').replace(/€$/, '');
+  const sansPointsDeMilliers = /^\d{1,3}(\.\d{3})+$/.test(brut) ? brut.replace(/\./g, '') : brut;
+  const decimal = sansPointsDeMilliers.replace(',', '.');
+  return /^\d+(\.\d{1,2})?$/.test(decimal) ? decimal : null;
 }
 
 /**
@@ -52,19 +58,33 @@ export class BienForm {
   protected readonly cas = inject(CasStore);
   protected readonly optionsNature = OPTIONS_NATURE;
   protected readonly optionsRole = OPTIONS_ROLE;
-  protected readonly grouperMilliers = grouperMilliers;
 
   readonly ref = input.required<string>();
 
   protected readonly bien = computed(() => this.cas.biens().find((b) => b.ref === this.ref()));
   protected readonly aUnDemembrement = computed(() => this.bien()?.demembrement != null);
 
+  /** La valeur telle qu'affichée : groupée par milliers si elle est valide, telle que saisie
+   * sinon — pour que l'utilisateur voie ce qu'il a tapé à côté du message d'erreur. */
+  protected readonly valeurAffichee = computed(() => {
+    const valeur = String(this.bien()?.valeur_pleine_propriete ?? '');
+    return interpreterMontant(valeur) === null ? valeur : grouperMilliers(valeur);
+  });
+
+  protected readonly erreurValeur = computed(() =>
+    interpreterMontant(String(this.bien()?.valeur_pleine_propriete ?? '')) === null
+      ? 'Indiquez un montant en euros, par exemple 350 000.'
+      : null,
+  );
+
   protected surChangementProprietaire(proprietaire: string): void {
     this.cas.majBien(this.ref(), { proprietaire });
   }
 
   protected surChangementValeur(valeur: string): void {
-    this.cas.majBien(this.ref(), { valeur_pleine_propriete: normaliserSaisie(valeur) });
+    this.cas.majBien(this.ref(), {
+      valeur_pleine_propriete: interpreterMontant(valeur) ?? valeur.trim(),
+    });
   }
 
   protected surChangementNature(nature: string): void {

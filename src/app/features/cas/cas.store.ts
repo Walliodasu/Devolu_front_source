@@ -134,6 +134,15 @@ function liensDeFiliation(
  * `providedIn: 'root'` — comme `AnnuaireStore` : ce POC n'a besoin que d'un seul cas en cours de
  * saisie à la fois, pas d'une instance par composant.
  */
+/** Hors mariage, un bien ne peut être commun : il redevient propre. Sans ça, quitter « Marié(e) »
+ * laissait un bien commun que l'écran ne permettait plus de corriger (le choix de nature n'est
+ * proposé qu'aux mariés), et le calcul s'arrêtait faute de régime matrimonial. */
+function sansBienCommun<T extends { propre_ou_commun?: string }>(biens: readonly T[]): T[] {
+  return biens.map((b) =>
+    b.propre_ou_commun === 'commun' ? { ...b, propre_ou_commun: 'propre' } : b,
+  );
+}
+
 export const CasStore = signalStore(
   { providedIn: 'root' },
   withState<EtatCas>(ETAT_INITIAL),
@@ -453,7 +462,10 @@ export const CasStore = signalStore(
           if (existant !== null) {
             retirer(existant);
           }
-          patchState(store, { optionConjoint: null });
+          patchState(store, (etat) => ({
+            optionConjoint: null,
+            biens: sansBienCommun(etat.biens),
+          }));
           return;
         }
 
@@ -480,6 +492,7 @@ export const CasStore = signalStore(
           // Le PACS n'ouvre aucun droit ab intestat (voir `LienPacs`) : la question de l'art. 757
           // ne se pose plus, la réponse éventuellement donnée pour un mariage n'a plus de sens.
           optionConjoint: situation === 'marie' ? etat.optionConjoint : null,
+          biens: situation === 'marie' ? etat.biens : sansBienCommun(etat.biens),
         }));
       },
       definirRegimeMatrimonial(regime: RegimeMatrimonial): void {

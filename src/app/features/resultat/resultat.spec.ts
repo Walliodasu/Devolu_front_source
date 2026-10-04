@@ -165,6 +165,40 @@ describe('Resultat', () => {
     expect(racine.querySelector('[role="alert"]')?.textContent).toContain('usufruit');
   });
 
+  it('résultat partiel (succession non chiffrée, assurance-vie chiffrée) : intitulé comme tel', () => {
+    const fixture = creer();
+    const partiel: SimulationResponse = {
+      ...REPONSE_CAS_01_SOCLE,
+      liquidation: null,
+      avertissement: "le conjoint 'claire' recueille l'usufruit de la totalité : …",
+    };
+    calculer(fixture, partiel);
+    const titre = (fixture.nativeElement as HTMLElement).querySelector('#titre-total');
+    expect(titre?.textContent).toContain("legs et l'assurance-vie seulement");
+  });
+
+  it('un 422 de validation dit quoi corriger, avec les prénoms', () => {
+    const fixture = creer();
+    calculer(
+      fixture,
+      {
+        type: 'https://devolu.app/erreurs/requete-invalide',
+        title: 'Requête invalide',
+        status: 422,
+        detail: 'Le corps de la requête ne respecte pas le schéma attendu.',
+        erreurs: [
+          {
+            msg: "Value error, la date de naissance de 'claire' est postérieure à la date du décès",
+          },
+        ],
+      },
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
+    const texte = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texte).toContain('Une donnée du cas est à corriger');
+    expect(texte).toContain('La date de naissance de Claire est postérieure à la date du décès');
+  });
+
   it('un ProblemeDetail « aveu d’ignorance » est une explication, jamais une panne', () => {
     const fixture = creer();
     calculer(
