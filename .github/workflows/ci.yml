@@ -72,10 +72,3 @@ jobs:
         working-directory: Devolu_front_source
       - run: git diff --exit-code -- src/app/core/api/openapi.d.ts
         working-directory: Devolu_front_source
-
-  infra:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
-      - run: uvx cfn-lint -r eu-north-1 -t infra/*.yaml

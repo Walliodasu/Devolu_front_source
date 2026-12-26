@@ -5,8 +5,9 @@ import { from, switchMap } from 'rxjs';
  * Empreinte SHA-256 du corps, exigée par AWS sur toute requête POST en production.
  *
  * L'API n'est pas joignable directement : CloudFront signe chaque requête avant de la transmettre
- * à Lambda (`infra/front.yaml`, `AccesApi`). Cette signature couvre le corps, mais CloudFront ne le
- * lit pas : c'est au navigateur d'en fournir l'empreinte. Sans elle, Lambda répond 403.
+ * à Lambda (dépôt `Devolu_infra`, `services/site.tf`). Cette signature couvre le corps, mais
+ * CloudFront ne le lit pas : c'est au navigateur d'en fournir l'empreinte. Sans elle, Lambda
+ * répond 403.
  *
  * Désactivé en développement (`environment.empreinteCorps`) : l'appel y est inter-origines, et le
  * backend n'autorise que l'en-tête `Content-Type`.

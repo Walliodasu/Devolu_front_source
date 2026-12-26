@@ -1,7 +1,7 @@
 # Déploiement du front sur AWS (Devolu_back_source/docs/deploiement-aws.md).
 #
-# Un push sur `prod` : toute la CI, puis la pile CloudFormation (bucket S3 et CloudFront), puis les
-# fichiers du site. Le rôle AWS refuse tout jeton qui ne vient pas de la branche `prod` de ce dépôt.
+# Un push sur `prod` : toute la CI, puis les fichiers du site, envoyés dans le bucket S3 que sert
+# CloudFront. Ces deux services se règlent dans le dépôt Devolu_infra. Le rôle AWS refuse tout jeton qui ne vient pas de la branche `prod` de ce dépôt.
 
 name: Déploiement
 
@@ -42,31 +42,6 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-      # Environ cinq minutes la première fois : CloudFront se propage dans le monde entier.
-      - name: Déployer la pile
-        run: |
-          aws cloudformation deploy \
-            --stack-name devolu-front \
-            --template-file infra/front.yaml \
-            --no-fail-on-empty-changeset
-
-      - name: Expliquer un échec
-        if: failure()
-        run: |
-          aws cloudformation describe-stack-events --stack-name devolu-front \
-            --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId, ResourceStatusReason]" \
-            --output table || true
-
-      - name: Lire l'adresse et le bucket
-        id: pile
-        run: |
-          sortie() {
-            aws cloudformation describe-stacks --stack-name devolu-front --output text \
-              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue"
-          }
-          echo "bucket=$(sortie Bucket)" >> "$GITHUB_OUTPUT"
-          echo "adresse=$(sortie Adresse)" >> "$GITHUB_OUTPUT"
-
       # Le nom des fichiers JS et CSS change avec leur contenu : ils se gardent en cache un an.
       # index.html, lui, est relu à chaque visite, et part en dernier : il ne doit jamais citer un
       # fichier pas encore envoyé. Les anciens fichiers restent, pour les onglets déjà ouverts.
@@ -78,7 +53,7 @@ jobs:
           aws s3 cp favicon.ico "s3://$BUCKET/" --cache-control no-cache
           aws s3 cp index.html "s3://$BUCKET/" --cache-control no-cache
         env:
-          BUCKET: ${{ steps.pile.outputs.bucket }}
+          BUCKET: ${{ vars.SITE_BUCKET }}
 
       # Une page, l'API en lecture, puis un POST : 422 prouve qu'il a traversé la signature jusqu'à
       # la validation de l'API (403 voudrait dire arrêté par AWS).
@@ -94,4 +69,4 @@ jobs:
           test "$code" = 422 || { echo "POST /v1/simulation : $code au lieu de 422"; exit 1; }
           echo "En ligne : $ADRESSE" >> "$GITHUB_STEP_SUMMARY"
         env:
-          ADRESSE: ${{ steps.pile.outputs.adresse }}
+          ADRESSE: ${{ vars.SITE_ADRESSE }}
