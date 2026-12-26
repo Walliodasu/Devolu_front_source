@@ -60,13 +60,19 @@ npm start               # http://localhost:4200
 ```bash
 npm run lint
 npm run format:check
-npm test                # 223 tests (Vitest)
+npm test                # 228 tests (Vitest)
 npm run build
 npm run api:types:check # échoue si le contrat OpenAPI du backend a changé sans régénération
 ```
 
 `npm run api:types` régénère le client typé depuis l'`openapi.json` du backend (`poe openapi`),
 qui doit être cloné en répertoire frère.
+
+## Mise en ligne
+
+Un push sur la branche `prod` rejoue la CI puis publie le site sur AWS : un bucket S3 privé servi
+par CloudFront (`infra/front.yaml`), qui transmet aussi `/v1/*` au backend sous la même adresse. Le
+guide complet est dans le dépôt backend, `docs/deploiement-aws.md`.
 
 ## Pile
 

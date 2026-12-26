@@ -6,6 +6,8 @@ import {
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 
+import { environment } from '../environments/environment';
+import { empreinteCorpsInterceptor } from './core/api/empreinte-corps';
 import { problemeInterceptor } from './core/api/probleme.interceptor';
 import { routes } from './app.routes';
 
@@ -17,6 +19,11 @@ export const appConfig: ApplicationConfig = {
     // n'est jamais réellement configurée. Ajouté ici plutôt que supposé implicite.
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([problemeInterceptor])),
+    provideHttpClient(
+      withInterceptors([
+        problemeInterceptor,
+        ...(environment.empreinteCorps ? [empreinteCorpsInterceptor] : []),
+      ]),
+    ),
   ],
 };

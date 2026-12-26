@@ -16,13 +16,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Rejouée telle quelle par `deploy.yml` avant tout déploiement.
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   lint-test-build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -35,15 +40,18 @@ jobs:
   contrat-openapi:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: Devolu_front_source
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Walliodasu/Devolu_back_source
+          # En production, le contrat à respecter est celui du backend en production ; sinon, celui
+          # de sa branche par défaut (chaîne vide).
+          ref: ${{ github.ref_name == 'prod' && 'prod' || '' }}
           path: Devolu_back_source
 
-      - uses: astral-sh/setup-uv@v3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: 'latest'
       - run: uv python install 3.12
@@ -53,7 +61,7 @@ jobs:
       - run: uv run poe openapi
         working-directory: Devolu_back_source
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -64,3 +72,10 @@ jobs:
         working-directory: Devolu_front_source
       - run: git diff --exit-code -- src/app/core/api/openapi.d.ts
         working-directory: Devolu_front_source
+
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uvx cfn-lint -r eu-north-1 -t infra/*.yaml

@@ -4,5 +4,8 @@
  * quitte le navigateur, donc rien de sensible n'a de raison d'être configuré côté front). */
 export const environment = {
   production: true,
+  // Vide : CloudFront sert le site et l'API sous la même adresse (`infra/front.yaml`).
   apiBaseUrl: '',
+  // Voir `core/api/empreinte-corps.ts`.
+  empreinteCorps: true,
 };

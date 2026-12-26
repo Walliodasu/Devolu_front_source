@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { EN_TETE_EMPREINTE, empreinteSha256 } from './empreinte-corps';
 import { estProblemeDetail, ProblemeDetail } from './probleme.types';
 import { components } from './openapi.d';
 
@@ -222,10 +223,15 @@ export class ConversationApi {
       void (async () => {
         let reponse: Response;
         try {
+          const texte = JSON.stringify(corps);
+          const entetes: Record<string, string> = { 'Content-Type': 'application/json' };
+          if (environment.empreinteCorps) {
+            entetes[EN_TETE_EMPREINTE] = await empreinteSha256(texte);
+          }
           reponse = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(corps),
+            headers: entetes,
+            body: texte,
             signal: controleur.signal,
           });
         } catch (erreurReseau) {

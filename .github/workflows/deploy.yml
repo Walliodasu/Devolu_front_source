@@ -1,0 +1,96 @@
+# Déploiement du front sur AWS (Devolu_back_source/docs/deploiement-aws.md).
+#
+# Un push sur `prod` : toute la CI, puis la pile CloudFormation (bucket S3 et CloudFront), puis les
+# fichiers du site. Le rôle AWS refuse tout jeton qui ne vient pas de la branche `prod` de ce dépôt.
+
+name: Déploiement
+
+on:
+  push:
+    branches: [prod]
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    uses: ./.github/workflows/ci.yml
+
+  deployer:
+    needs: verifier
+    if: github.ref == 'refs/heads/prod'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # demander à GitHub le jeton OIDC échangé contre le rôle AWS
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # Environ cinq minutes la première fois : CloudFront se propage dans le monde entier.
+      - name: Déployer la pile
+        run: |
+          aws cloudformation deploy \
+            --stack-name devolu-front \
+            --template-file infra/front.yaml \
+            --no-fail-on-empty-changeset
+
+      - name: Expliquer un échec
+        if: failure()
+        run: |
+          aws cloudformation describe-stack-events --stack-name devolu-front \
+            --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId, ResourceStatusReason]" \
+            --output table || true
+
+      - name: Lire l'adresse et le bucket
+        id: pile
+        run: |
+          sortie() {
+            aws cloudformation describe-stacks --stack-name devolu-front --output text \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue"
+          }
+          echo "bucket=$(sortie Bucket)" >> "$GITHUB_OUTPUT"
+          echo "adresse=$(sortie Adresse)" >> "$GITHUB_OUTPUT"
+
+      # Le nom des fichiers JS et CSS change avec leur contenu : ils se gardent en cache un an.
+      # index.html, lui, est relu à chaque visite, et part en dernier : il ne doit jamais citer un
+      # fichier pas encore envoyé. Les anciens fichiers restent, pour les onglets déjà ouverts.
+      - name: Envoyer le site
+        working-directory: dist/devolu-front/browser
+        run: |
+          aws s3 cp . "s3://$BUCKET/" --recursive --exclude index.html --exclude favicon.ico \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 cp favicon.ico "s3://$BUCKET/" --cache-control no-cache
+          aws s3 cp index.html "s3://$BUCKET/" --cache-control no-cache
+        env:
+          BUCKET: ${{ steps.pile.outputs.bucket }}
+
+      # Une page, l'API en lecture, puis un POST : 422 prouve qu'il a traversé la signature jusqu'à
+      # la validation de l'API (403 voudrait dire arrêté par AWS).
+      - name: Vérifier le site déployé
+        run: |
+          curl --silent --fail --retry 10 --retry-delay 5 --retry-all-errors "$ADRESSE/resultat" \
+            | grep --quiet '<dv-root>'
+          curl --silent --fail --retry 10 --retry-delay 5 --retry-all-errors "$ADRESSE/readyz"
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --header 'Content-Type: application/json' \
+            --header "x-amz-content-sha256: $(printf '{}' | sha256sum | cut -d ' ' -f 1)" \
+            --data '{}' "$ADRESSE/v1/simulation")
+          test "$code" = 422 || { echo "POST /v1/simulation : $code au lieu de 422"; exit 1; }
+          echo "En ligne : $ADRESSE" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          ADRESSE: ${{ steps.pile.outputs.adresse }}

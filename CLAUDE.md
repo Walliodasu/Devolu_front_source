@@ -58,6 +58,9 @@ Commandes courantes : `npm ci`, `npm run lint`, `npm run format:check`, `npm tes
   (`HttpTestingController`) s'appliquent uniformément. Exception assumée : `POST /v1/conversation`
   (SSE) — `EventSource` ne fait que du GET, un client `fetch`+`ReadableStream` maison est
   nécessaire (F5), documenté comme tel à l'endroit où il vit.
+- **Tout corps POST porte son empreinte SHA-256 en production** (`core/api/empreinte-corps.ts`) :
+  CloudFront l'exige pour signer l'appel vers Lambda. L'intercepteur s'en charge pour `HttpClient` ;
+  un nouvel appel `fetch` doit l'ajouter lui-même, sinon il échoue en 403 sur AWS seulement.
 - **Chaque montant affiché porte sa provenance** (`LigneCalcul` → `article` → `article_version` →
   `url_source`). Un chiffre sans provenance ne s'affiche pas.
 

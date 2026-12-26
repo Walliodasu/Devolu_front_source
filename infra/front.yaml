@@ -1,0 +1,157 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Devolu - le front : un bucket S3 prive qui contient le site, et CloudFront qui le sert au monde
+  entier. Deploye par .github/workflows/deploy.yml a chaque push sur prod. Suppose la pile
+  devolu-back deja deployee.
+
+Resources:
+  # --- Les fichiers du site ----------------------------------------------------------------------
+  Site:
+    Type: AWS::S3::Bucket
+    Properties:
+      # Le numero de compte rend le nom unique : les noms de bucket sont partages par tout AWS.
+      BucketName: !Sub devolu-front-${AWS::AccountId}
+      # Jamais public : seul CloudFront le lit (voir LectureParCloudFront).
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  LectureParCloudFront:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Site
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # ListBucket : sans lui, S3 repond 403 au lieu de 404 pour un fichier absent.
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: [s3:GetObject, s3:ListBucket]
+            Resource:
+              - !GetAtt Site.Arn
+              - !Sub ${Site.Arn}/*
+            Condition:
+              StringEquals:
+                "aws:SourceArn": !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  # --- CloudFront signe ses requetes vers S3 et vers Lambda --------------------------------------
+  AccesSite:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: devolu-site
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  AccesApi:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: devolu-api
+        OriginAccessControlOriginType: lambda
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # AWS exige les deux droits pour qu'une adresse de fonction accepte CloudFront.
+  AppelAdresse:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: devolu-api
+      Action: lambda:InvokeFunctionUrl
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  AppelFonction:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: devolu-api
+      Action: lambda:InvokeFunction
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  # --- Les routes Angular ------------------------------------------------------------------------
+  # /resultat n'est pas un fichier : c'est index.html qui sait afficher cette page. La reecriture ne
+  # touche que le site ; une erreur 404 de l'API reste une erreur 404 de l'API.
+  RoutesAngular:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: devolu-routes-angular
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Toute adresse sans extension affiche index.html
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var requete = event.request;
+          var dernier = requete.uri.substring(requete.uri.lastIndexOf('/') + 1);
+          if (dernier.indexOf('.') === -1) {
+            requete.uri = '/index.html';
+          }
+          return requete;
+        }
+
+  # --- Le point d'entree public ------------------------------------------------------------------
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Devolu
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Site.RegionalDomainName
+            OriginAccessControlId: !GetAtt AccesSite.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+          - Id: api
+            DomainName: !ImportValue devolu-api-domaine
+            OriginAccessControlId: !GetAtt AccesApi.Id
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+              # Le modele peut reflechir plusieurs secondes avant le premier mot (30 s par defaut).
+              OriginReadTimeout: 60
+              OriginKeepaliveTimeout: 60
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          # Politiques gerees par AWS : CachingOptimized, puis SecurityHeadersPolicy.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt RoutesAngular.FunctionMetadata.FunctionARN
+        CacheBehaviors:
+          - PathPattern: /v1/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            # Pas de compression : elle retarderait les morceaux du flux de conversation.
+            Compress: false
+            # CachingDisabled (une simulation ne doit etre conservee nulle part), puis
+            # AllViewerExceptHostHeader (Lambda refuse une requete portant un autre nom que le sien).
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+            ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          # L'etat du backend, pour verifier un deploiement depuis un navigateur.
+          - PathPattern: /readyz
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+
+Outputs:
+  Adresse:
+    Description: L'adresse publique du site
+    Value: !Sub https://${Distribution.DomainName}
+  Bucket:
+    Value: !Ref Site
+  IdentifiantDistribution:
+    Value: !Ref Distribution
