@@ -34,7 +34,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # La version accompagne chaque erreur signalée par le site (`core/journal/journal-erreurs.ts`).
+      - run: npm run build -- --define "VERSION_SITE='${GITHUB_SHA::12}'"
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:

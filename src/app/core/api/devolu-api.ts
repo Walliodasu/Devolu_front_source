@@ -13,6 +13,7 @@ export type SimulationResponse = components['schemas']['SimulationResponse'];
 export type DevolutionResponse = components['schemas']['DevolutionResponse'];
 export type LiquidationResponse = components['schemas']['LiquidationResponse'];
 export type DroitsResponse = components['schemas']['DroitsResponse'];
+export type ErreurSite = components['schemas']['ErreurSite'];
 
 /**
  * Le client HTTP vers l'API Devolu — `HttpClient` injecté (jamais `fetch` brut, voir
@@ -61,6 +62,11 @@ export class DevolutionApi {
   bareme(lienParente: string, asOf: string): Observable<unknown> {
     const params = new HttpParams().set('as_of', asOf);
     return this.http.get(`${this.base}/referentiel/baremes/${lienParente}`, { params });
+  }
+
+  /** Voir `core/journal/journal-erreurs.ts`. */
+  signalerErreurSite(erreur: ErreurSite): Observable<void> {
+    return this.http.post<void>(`${this.base}/journal/erreur-site`, erreur);
   }
 
   article(code: string): Observable<unknown> {
